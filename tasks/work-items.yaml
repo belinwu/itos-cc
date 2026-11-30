@@ -6824,3 +6824,14 @@ items:
       elapsed), and see whether they build the binary, start real language tools or repeat setup
       that could be shared or moved to the CI shards, as language-tests-ci-selection did for Python,
       Node and Kotlin.
+  - id: slice-81
+    title: Report mutation survivors and uncovered lines without failing a completed run
+    phase: 1
+    owner: null
+    status: todo
+    depends_on: []
+    kind: slice
+    why: >
+      Consumers need survivor identities and coverage findings from complete and counted runs while
+      a failed baseline or execution still fails CI. Make this opt-in with --report-only and retain
+      the existing JSON contract.
