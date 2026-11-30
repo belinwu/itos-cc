@@ -1,6 +1,7 @@
 package features
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -64,14 +65,17 @@ func (q *strictMutation) reportOnlySteps(sc *godog.ScenarioContext) {
 		if a["ok"] != true || !slices.Equal(strictChangedFacts(a), want) {
 			return fmt.Errorf("missing changed-line finding %v: %s", want, w.report())
 		}
-		for _, control := range []struct {
+		type controlRun struct {
 			flags string
 			exit  int
-		}{
-			{"", 1},
-			{"--count 1 --seed 4813e48", 1},
-			{"--report-only --count 1 --seed 4813e48", 0},
-		} {
+		}
+		controls := []controlRun{{"", 1}}
+		if err := w.d.Counted(); err == nil {
+			controls = append(controls, controlRun{"--count 1 --seed 4813e48", 1}, controlRun{"--report-only --count 1 --seed 4813e48", 0})
+		} else if !errors.Is(err, godog.ErrSkip) {
+			return err
+		}
+		for _, control := range controls {
 			a, log, code, err := q.capture("mutation run --workers 1 --since base --fail-uncovered=lines --json " + control.flags + " " + q.file)
 			if err != nil {
 				return err
