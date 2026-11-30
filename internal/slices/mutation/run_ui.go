@@ -195,9 +195,9 @@ func (c Run) Run(ctx context.Context, ui *cli.UI, h Handler, given cli.Written) 
 		MemoryFactor:        c.MemoryFactor,
 		MutateAll:           c.MutateAll,
 		Annotate:            !c.NoAnnotate,
-		Progress:            selectionProgress{Progress: Progress{Log: ui.Stderr, Rel: ui.Rel}, ui: ui},
+		Progress:            selectionProgress{Progress: Progress{Log: ui.Stderr, Rel: ui.Rel, QuietSurvivors: c.ReportOnly}, ui: ui},
 	})
-	p := &Presentation{UI: ui, JSON: c.JSON, Root: found.Root, Tree: h.Tree}
+	p := &Presentation{UI: ui, JSON: c.JSON, ReportOnly: c.ReportOnly, Root: found.Root, Tree: h.Tree}
 	result.NotBuilt = p.sayNotBuilt(found.NotBuilt)
 	switch {
 	case found.Gaps != nil:
@@ -232,6 +232,7 @@ func (c Run) Run(ctx context.Context, ui *cli.UI, h Handler, given cli.Written) 
 	}
 	p.Orphans(result.Orphans, "was an orphan, and is removed")
 	p.stopped(found.Stop, &result)
+	p.reportFindings(found.Stop == nil)
 	result.Proof = runProof(result.Files, p.Problems)
 	return ui.Emit(c.JSON, result, p.Problems)
 }

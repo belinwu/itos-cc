@@ -217,13 +217,14 @@ func (c Run) counted(ctx context.Context, ui *cli.UI, h Handler, written Written
 			fmt.Sprintf("mutation run %s supports Linux and macOS, where every command's process tree is owned; this is %s", mode, h.Platform),
 			fmt.Sprintf("Run it on Linux or macOS, or run mutation run without %s; native Windows support is #29.", mode)).With("platform", h.Platform)})
 	}
-	progress := &countedProgress{Progress: Progress{Log: ui.Stderr, Rel: ui.Rel}, p: &Presentation{UI: ui, JSON: c.JSON, Tree: h.Tree}}
+	progress := &countedProgress{Progress: Progress{Log: ui.Stderr, Rel: ui.Rel, QuietSurvivors: c.ReportOnly}, p: &Presentation{UI: ui, JSON: c.JSON, ReportOnly: c.ReportOnly, Tree: h.Tree}}
 	err := h.Counted(ctx, CountedQuery{Paths: c.Paths, Since: c.Since, Seed: c.Seed, Count: c.Count, Sites: sites, OwnTestsOnly: c.OwnTests, NoCoverageCache: c.NoCoverageCache, Repeat: c.Repeat, AllTests: c.AllTests,
 		FailUncovered: c.FailUncovered != nil, LinesOnly: c.FailUncovered != nil && *c.FailUncovered == "lines",
 		Workers: c.Workers, TimeoutFactor: c.TimeoutFactor, OutputFactor: c.OutputFactor, MemoryFactor: c.MemoryFactor, Progress: progress})
 	if err != nil {
 		return ui.Emit(c.JSON, nil, ui.Problems(countedError(err, ui.Rel)))
 	}
+	progress.p.reportFindings(progress.report.Sampling.Stop == "")
 	progress.report.Proof = countedProof(progress.report.Selected, progress.p.Problems)
 	return ui.Emit(c.JSON, progress.report, progress.p.Problems)
 }
@@ -357,6 +358,9 @@ func (p *Presentation) printCounted(r *countedResult) {
 		if site.Excepted != "" {
 			line += " (excepted: " + site.Excepted + ")"
 		}
+		if p.ReportOnly && what == mutants.Survived && site.Excepted == "" {
+			line += " as " + site.Identity
+		}
 		if site.Reason != "" {
 			line += ": " + site.Reason
 		}
@@ -393,8 +397,14 @@ func (p *Presentation) reportCounted(r *countedResult, failUncovered func(counte
 		case site.State == "judged" && site.Outcome == mutants.Survived && site.Excepted == "":
 			// Its identity is in the message, which a CI log prints, and its
 			// except in the fix: no mutation run is needed to except it.
-			p.report(countedMutantProblem(site, m, "mutation.survived", "survived, as "+site.Identity,
-				fmt.Sprintf("Add a test that fails with this change. If no test can, as the change changes no behaviour, except it with itos-cc mutation except '%s' --reason '…', which runs nothing.", site.Identity)))
+			problem := countedMutantProblem(site, m, "mutation.survived", "survived, as "+site.Identity,
+				fmt.Sprintf("Add a test that fails with this change. If no test can, as the change changes no behaviour, except it with itos-cc mutation except '%s' --reason '…', which runs nothing.", site.Identity))
+			if p.ReportOnly && p.JSON {
+				p.UI.Line(fmt.Sprintf("survived %s → %s in %s, %s as %s", Quote(site.Original), Quote(site.Replacement),
+					site.Function, SiteAt(p.UI.Show(site.File), site.Line, site.Column), site.Identity))
+			}
+			problem.Shown = p.ReportOnly
+			p.report(problem)
 		case site.State == "uncovered" && failUncovered(site):
 			p.report(countedMutantProblem(site, m, "mutation.uncovered", "is uncovered: no test executes its line",
 				"Add a test that executes this line and fails with this change."))

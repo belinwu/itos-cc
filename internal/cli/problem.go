@@ -11,7 +11,7 @@ import (
 // "message" and "fix" keys, and the files under .metrics/. Plain output is
 // for people and may change in any release. See docs/CLI.md.
 
-// Problem is one reason a run did not succeed. Code is its exit code; Rule
+// Problem is one finding or failure in a run. Code is its usual exit code; Rule
 // is a stable, dotted lower-case ID scripts switch on; Message and Fix are
 // sentences for people. Its subject holds what the problem is about, such
 // as file, line and function, as keys of their own beside rule, message and
@@ -21,6 +21,8 @@ type Problem struct {
 	Rule    string
 	Message string
 	Fix     string
+	// Advisory keeps the problem in the report without affecting the run's exit.
+	Advisory bool
 	// Shown is set when plain output already shows the problem, so it is
 	// not repeated on stderr.
 	Shown   bool
