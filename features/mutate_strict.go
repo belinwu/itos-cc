@@ -74,6 +74,7 @@ func strictMutationSteps(sc *godog.ScenarioContext, m *mutateState, s *sinceMuta
 	q.integrationSteps(sc)
 	q.refusalSteps(sc)
 	q.changedSteps(sc)
+	q.reportOnlySteps(sc)
 	q.lineSteps(sc)
 	q.strictDartSteps(sc)
 	q.strictPnpmSteps(sc)
