@@ -6827,8 +6827,8 @@ items:
   - id: slice-81
     title: Report mutation survivors and uncovered lines without failing a completed run
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: []
     kind: slice
     why: >
