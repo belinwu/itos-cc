@@ -120,7 +120,10 @@ included, prints the object too, with `"ok": false` and its problems:
 
 `rule` is a stable id, and `exit` the problem's own exit code, as RFC
 9457's `status` gives each problem its own (decision 34); the run exits with the
-first of its problems' codes in the order above. The other keys besides
+first of its failures' codes in the order above. A completed
+`mutation run --report-only` can report survivor and uncovered findings in
+`problems` with `"ok": true` and exit 0. Each finding retains its usual `exit`
+value. The other keys besides
 `message` and `fix` are the problem's subject. A subject key is never
 named `rule`, `message`, `fix` or `exit`: these are reserved, and
 `internal/cli` refuses a subject key of one of them. Progress and test output go to stderr, never stdout:

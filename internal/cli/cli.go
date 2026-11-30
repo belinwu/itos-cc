@@ -133,9 +133,10 @@ func (u *UI) Usage(command string, err error, withJSON bool) int {
 
 // Emit prints a run's outcome and returns its exit code: with asJSON the
 // object {"schema": 1, "ok": …, data's keys…, "problems": […]} on stdout,
-// "problems" there only when ok is false; otherwise each problem plain
+// "problems" there when any were reported; otherwise each problem plain
 // output has not shown already on stderr, as "itos-cc: <message>. <fix>".
 func (u *UI) Emit(asJSON bool, data any, problems []*Problem) int {
+	exit := ExitCode(problems)
 	if asJSON {
 		out := map[string]any{}
 		if data != nil {
@@ -145,7 +146,7 @@ func (u *UI) Emit(asJSON bool, data any, problems []*Problem) int {
 			}
 		}
 		out["schema"] = 1
-		out["ok"] = len(problems) == 0
+		out["ok"] = exit == 0
 		if len(problems) > 0 {
 			out["problems"] = problems
 		}
@@ -157,7 +158,7 @@ func (u *UI) Emit(asJSON bool, data any, problems []*Problem) int {
 			}
 		}
 	}
-	return ExitCode(problems)
+	return exit
 }
 
 // ExitCode is the exit code of a run with problems: 0 with none, else the
@@ -165,11 +166,11 @@ func (u *UI) Emit(asJSON bool, data any, problems []*Problem) int {
 // lacks is a defect of ours, so with no listed code it is 100.
 func ExitCode(problems []*Problem) int {
 	for _, code := range Precedence {
-		if slices.ContainsFunc(problems, func(p *Problem) bool { return p.Code == code }) {
+		if slices.ContainsFunc(problems, func(p *Problem) bool { return !p.Advisory && p.Code == code }) {
 			return code
 		}
 	}
-	if len(problems) > 0 {
+	if slices.ContainsFunc(problems, func(p *Problem) bool { return !p.Advisory }) {
 		return CodeInternal
 	}
 	return 0

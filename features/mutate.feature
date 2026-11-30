@@ -7203,14 +7203,14 @@ Feature: Mutation testing
 
   Rule: --report-only reports findings while preserving failures of the run itself
 
-    @wip @slice-81 @ID-MUT-432
+    @slice-81 @ID-MUT-432
     Scenario: A completed run reports each survivor on its own line
       Given a project with two distinct mutants that survive their tests
       When I run mutation run with --report-only on that project
       Then the report names each surviving site on a separate line
       And the exit code is 0
 
-    @wip @slice-81 @ID-MUT-433
+    @slice-81 @ID-MUT-433
     Scenario: A counted report keeps its survivor and JSON evidence
       Given a committed project with one selectable mutant that survives its tests
       When I run mutation run with --report-only --count 1 --json on that project
@@ -7218,20 +7218,20 @@ Feature: Mutation testing
       And a separate survivor line identifies that site without mixing text into stdout
       And the exit code is 0
 
-    @wip @slice-81 @ID-MUT-434
+    @slice-81 @ID-MUT-434
     Scenario: A changed line with no test coverage stays visible in a report
       Given a committed change adding an executable line the tests do not reach
       When I run mutation run with --report-only --since base --fail-uncovered=lines --json on that change
       Then the JSON report identifies the uncovered line
       And the exit code is 0
 
-    @wip @slice-81 @ID-MUT-435
+    @slice-81 @ID-MUT-435
     Scenario: A failed baseline still fails a report-only run
       Given a project whose original tests fail before mutation
       When I run mutation run with --report-only --json on that project
       Then the JSON report identifies the baseline failure and the command exits non-zero
 
-    @wip @slice-81 @ID-MUT-436
+    @slice-81 @ID-MUT-436
     Scenario: A counted run that cannot execute still fails
       Given a committed project whose configured test list command fails
       When I run mutation run with --report-only --count 1 --json on that project

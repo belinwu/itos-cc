@@ -38,7 +38,7 @@ type proofTally struct {
 // the reader parses a green run's object alone, and a failed run's stays as
 // it was.
 func (t proofTally) summary(unit string, problems []*cli.Problem) *proofSummary {
-	if len(problems) > 0 {
+	if cli.ExitCode(problems) != 0 {
 		return nil
 	}
 	if t.judged == 0 {

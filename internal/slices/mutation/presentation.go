@@ -16,14 +16,29 @@ import (
 // Presentation owns shared mutation wording. Remaining cmd handlers delegate
 // here until they move; caller context reaches any actual file observation.
 type Presentation struct {
-	UI       *cli.UI
-	JSON     bool
-	Root     string
-	Tree     selport.Tree
-	Problems []*cli.Problem
+	UI         *cli.UI
+	JSON       bool
+	ReportOnly bool
+	Root       string
+	Tree       selport.Tree
+	Problems   []*cli.Problem
 }
 
 func (p *Presentation) report(problem *cli.Problem) { p.Problems = append(p.Problems, problem) }
+
+// reportFindings keeps the usual finding records and removes their effect on
+// the exit status after a completed report-only run.
+func (p *Presentation) reportFindings(completed bool) {
+	if !p.ReportOnly || !completed {
+		return
+	}
+	for _, problem := range p.Problems {
+		switch problem.Rule {
+		case "mutation.survived", "mutation.uncovered", "mutation.uncovered-statement":
+			problem.Advisory = true
+		}
+	}
+}
 
 // baselineFailed is the problem of the file rel whose baseline failed, so
 // none of its mutants was done, judged or run, before command runs again:
@@ -111,6 +126,9 @@ func (p *Presentation) Mutant(rel, function string, m mutants.Mutant, rule, what
 	if !p.JSON {
 		_, _ = fmt.Fprintf(p.UI.Stdout, "  %s %s → %s in %s, %s\n", what,
 			Quote(m.Original), Quote(m.Replacement), function, SiteAt(p.UI.Show(rel), m.Line, m.Column))
+	} else if p.ReportOnly && rule == "mutation.survived" {
+		p.UI.Line(fmt.Sprintf("survived %s → %s in %s, %s",
+			Quote(m.Original), Quote(m.Replacement), function, SiteAt(p.UI.Show(rel), m.Line, m.Column)))
 	}
 	problem := cli.NewProblem(cli.CodeNo, rule,
 		fmt.Sprintf("%s:%d:%d: %s → %s in %s %s", rel, m.Line, m.Column, Quote(m.Original), Quote(m.Replacement), function, verdict),

@@ -13,8 +13,9 @@ import (
 // Log, naming each command's folder with Rel. Sample reports through it, and
 // cmd's run delegates to it until run moves.
 type Progress struct {
-	Log io.Writer
-	Rel func(path string) string
+	Log            io.Writer
+	Rel            func(path string) string
+	QuietSurvivors bool // The report prints the survivor's precise site.
 }
 
 func (p Progress) Report(e mutants.RunEvent) {
@@ -27,6 +28,9 @@ func (p Progress) Report(e mutants.RunEvent) {
 		_, _ = fmt.Fprintln(log, "itos-cc: no memory cap holds on this system, as itos-cc cannot measure a test run's memory here")
 	case "fresh-trial":
 		r := e.FreshTrial
+		if p.QuietSurvivors && r.Outcome == mutants.Survived && !r.Excepted && !r.Flaky() && r.Err == nil && r.FailedSelection == nil {
+			return
+		}
 		outcome := lineOutcome(r.Excepted, r.Outcome, r.Limit, r.Limits)
 		said := outcome
 		own := "no own test reaches its file"
@@ -89,6 +93,9 @@ func (p Progress) Report(e mutants.RunEvent) {
 	case "cancelled":
 		_, _ = fmt.Fprintf(log, "itos-cc: %s:%d %s → %s cancelled: %v (%.1fs)\n", e.File, e.Site.Line, mutants.Show(e.Site.Original), mutants.Show(e.Site.Replacement), e.Failure, e.Elapsed.Seconds())
 	case "judged", "selection-blocked":
+		if p.QuietSurvivors && e.Kind == "judged" && e.Outcome == mutants.Survived && !e.Excepted {
+			return
+		}
 		outcome := lineOutcome(e.Excepted, e.Outcome, e.Limit, e.Limits)
 		said, took := outcome, fmt.Sprintf("%.1fs", e.Elapsed.Seconds())
 		if e.Kind == "selection-blocked" {

@@ -11,7 +11,7 @@ import (
 func (q *strictMutation) reportOnlySteps(sc *godog.ScenarioContext) {
 	w := q.m.w
 	sc.Step(`^a project with two distinct mutants that survive their tests$`, func() error {
-		return q.reportOnlyProject(true, false)
+		return q.reportOnlyProject(true)
 	})
 	sc.Step(`^a committed project with one selectable mutant that survives its tests$`, func() error {
 		return q.reportOnlyCounted(false)
@@ -19,17 +19,15 @@ func (q *strictMutation) reportOnlySteps(sc *godog.ScenarioContext) {
 	sc.Step(`^a committed change adding an executable line the tests do not reach$`, func() error {
 		return q.reportOnlyChanged()
 	})
-	sc.Step(`^a project whose original tests fail before mutation$`, func() error {
-		return q.reportOnlyProject(false, true)
-	})
+	sc.Step(`^a project whose original tests fail before mutation$`, q.reportOnlyBaseline)
 	sc.Step(`^a committed project whose configured test list command fails$`, func() error {
 		return q.reportOnlyCounted(true)
 	})
-	sc.Step(`^I run mutation run with (--report-only[^\"]*) on that (?:project|change)$`, func(flags string) error {
+	sc.Step(`^I run mutation run with (--report-only.*) on that (?:project|change)$`, func(flags string) error {
 		return q.run("mutation run --workers 1 " + flags + " " + q.file)
 	})
 	sc.Step(`^the report names each surviving site on a separate line$`, func() error {
-		return reportSurvivorLines(w.stdout, "main.go:3:", "main.go:4:")
+		return reportSurvivorLines(w.stdout, "main.go line 3 column", "main.go line 4 column")
 	})
 	sc.Step(`^stdout is the usual mutation JSON report identifying the survivor$`, func() error {
 		a, err := w.json()
@@ -37,10 +35,18 @@ func (q *strictMutation) reportOnlySteps(sc *godog.ScenarioContext) {
 			return err
 		}
 		selected := objectList(a, "selected")
-		if len(selected) != 1 || selected[0]["outcome"] != "survived" || selected[0]["file"] != q.file || selected[0]["function"] != "Compare" || selected[0]["original"] != ">" || selected[0]["replacement"] != ">=" {
+		if len(selected) != 1 || selected[0]["outcome"] != "survived" || selected[0]["file"] != q.file || selected[0]["function"] != "example.com/strict#Compare" || selected[0]["original"] != ">" || selected[0]["replacement"] != ">=" {
 			return fmt.Errorf("missing counted survivor: %s", w.report())
 		}
-		return q.finding(a, "mutation.survived", "Compare", 3)
+		findings := q.findings(a, "mutation.survived", "")
+		if len(findings) != 1 || findings[0]["identity"] != selected[0]["identity"] || selected[0]["identity"] == "" || selected[0]["identity"] == nil {
+			return fmt.Errorf("missing counted survivor identity: %s", w.report())
+		}
+		proof, _ := a["itos_proof"].(map[string]any)
+		if a["ok"] != true || proof["survived"] != float64(1) || proof["judged"] != float64(1) {
+			return fmt.Errorf("missing successful proof with its survivor count: %s", w.report())
+		}
+		return nil
 	})
 	sc.Step(`^a separate survivor line identifies that site without mixing text into stdout$`, func() error {
 		a, err := w.json()
@@ -55,13 +61,42 @@ func (q *strictMutation) reportOnlySteps(sc *godog.ScenarioContext) {
 			return err
 		}
 		want := []string{fmt.Sprintf("mutation.uncovered-statement %s:%d", q.file, q.changed.addedLine)}
-		if !slices.Equal(strictChangedFacts(a), want) {
+		if a["ok"] != true || !slices.Equal(strictChangedFacts(a), want) {
 			return fmt.Errorf("missing changed-line finding %v: %s", want, w.report())
+		}
+		for _, control := range []struct {
+			flags string
+			exit  int
+		}{
+			{"", 1},
+			{"--count 1 --seed 4813e48", 1},
+			{"--report-only --count 1 --seed 4813e48", 0},
+		} {
+			a, log, code, err := q.capture("mutation run --workers 1 --since base --fail-uncovered=lines --json " + control.flags + " " + q.file)
+			if err != nil {
+				return err
+			}
+			if code != control.exit || a["ok"] != (control.exit == 0) || !slices.Equal(strictChangedFacts(a), want) {
+				return fmt.Errorf("changed-line control %q exit %d: %v\n%s", control.flags, code, a, log)
+			}
 		}
 		return nil
 	})
 	sc.Step(`^the JSON report identifies the baseline failure and the command exits non-zero$`, func() error {
-		return q.reportOnlyFailure("mutation.baseline-failed")
+		if err := q.reportOnlyFailure("mutation.baseline-failed"); err != nil {
+			return err
+		}
+		if err := q.reportOnlyPassingPackage(); err != nil {
+			return err
+		}
+		a, log, code, err := q.capture("mutation run --report-only --workers 1 --json " + q.file + " passing/compare.go")
+		if err != nil {
+			return err
+		}
+		if code != 1 || a["ok"] != false || a["itos_proof"] != nil || len(q.findings(a, "mutation.survived", "")) != 1 || len(q.findings(a, "mutation.baseline-failed", "")) != 1 {
+			return fmt.Errorf("want both a survivor and a baseline failure, exit %d: %v\n%s", code, a, log)
+		}
+		return reportSurvivorLines(log, "passing/compare.go line 3 column")
 	})
 	sc.Step(`^the JSON report identifies the failed preparation and the command exits non-zero$`, func() error {
 		return q.reportOnlyFailure("count.preparation-failed")
@@ -106,7 +141,7 @@ func (q *strictMutation) reportOnlyFailure(rule string) error {
 	return fmt.Errorf("want a failed run with %s: %s", rule, w.report())
 }
 
-func (q *strictMutation) reportOnlyProject(two, baselineFails bool) error {
+func (q *strictMutation) reportOnlyProject(two bool) error {
 	source := countedListedSubject
 	test := "package main\nimport \"testing\"\nfunc TestValues(t *testing.T) { if !Compare(6) { t.Fatal(\"Compare\") } }\n"
 	profile := strings.ReplaceAll(countedOneProfile, "example.com/ownership", "example.com/strict")
@@ -117,14 +152,36 @@ func (q *strictMutation) reportOnlyProject(two, baselineFails bool) error {
 		profile += "example.com/strict/main.go:4.26,4.40 1 1\n"
 		tests.Surviving = append(tests.Surviving, Site{File: q.file, Line: 4, Original: ">", Replacement: ">="})
 	}
-	if baselineFails {
-		test = strings.Replace(test, "!Compare(6)", "!Compare(6) || testing.CoverMode() == \"\"", 1)
-		tests.Baseline = "Compare baseline fails"
-	}
 	if err := q.goProject(source, test, profile); err != nil {
 		return err
 	}
 	return q.m.w.d.Tests(q.m.w.dir, tests)
+}
+
+func (q *strictMutation) reportOnlyBaseline() error {
+	if err := q.changedProject("go"); err != nil {
+		return err
+	}
+	// Coverage still measures Value, but an ordinary test run fails.
+	if err := q.s.replace(q.testFile, "Value(false) != 1", "Value(false) != 1 || testing.CoverMode() == \"\""); err != nil {
+		return err
+	}
+	w := q.m.w
+	return w.d.Tests(w.dir, Tests{Language: "go", Command: "go test -count=1 -failfast ./.", Baseline: "Value baseline fails"})
+}
+
+func (q *strictMutation) reportOnlyPassingPackage() error {
+	w := q.m.w
+	if err := w.write("passing/compare.go", strings.Replace(countedListedSubject, "package main", "package passing", 1)); err != nil {
+		return err
+	}
+	if err := w.write("passing/compare_test.go", "package passing\nimport \"testing\"\nfunc TestCompare(t *testing.T) { if !Compare(6) { t.Fatal(\"Compare\") } }\n"); err != nil {
+		return err
+	}
+	if err := w.d.Coverage(w.dir, Coverage{Language: "go", Report: "mode: set\nexample.com/lines/value.go:5.2,6.10 2 1\nexample.com/lines/value.go:7.3,8.1 1 0\nexample.com/lines/value.go:9.2,9.10 1 1\nexample.com/lines/passing/compare.go:3.28,3.42 1 1\n"}); err != nil {
+		return err
+	}
+	return w.d.Tests(w.dir, Tests{Language: "go", Command: "go test -count=1 -failfast ./passing", Surviving: []Site{{File: "passing/compare.go", Line: 3, Original: ">", Replacement: ">="}}})
 }
 
 func (q *strictMutation) reportOnlyCounted(listFails bool) error {
@@ -132,7 +189,7 @@ func (q *strictMutation) reportOnlyCounted(listFails bool) error {
 	if err := w.d.Counted(); err != nil {
 		return err
 	}
-	if err := q.reportOnlyProject(false, false); err != nil {
+	if err := q.reportOnlyProject(false); err != nil {
 		return err
 	}
 	if listFails {
