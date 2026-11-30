@@ -7200,3 +7200,39 @@ Feature: Mutation testing
       Given a TypeScript file src/inc.ts, tested with Vitest, whose inc returns "xs.map((x) =>" and then "x + 1);" on the next line, and whose test checks only that inc([]) is []
       When I run "itos-cc mutation run --json" for src/inc.ts
       Then the `+` → `-` mutant on line 3 is "uncovered", as the arrow function's body never ran
+
+  Rule: --report-only reports findings while preserving failures of the run itself
+
+    @wip @slice-81 @ID-MUT-432
+    Scenario: A completed run reports each survivor on its own line
+      Given a project with two distinct mutants that survive their tests
+      When I run mutation run with --report-only on that project
+      Then the report names each surviving site on a separate line
+      And the exit code is 0
+
+    @wip @slice-81 @ID-MUT-433
+    Scenario: A counted report keeps its survivor and JSON evidence
+      Given a committed project with one selectable mutant that survives its tests
+      When I run mutation run with --report-only --count 1 --json on that project
+      Then stdout is the usual mutation JSON report identifying the survivor
+      And a separate survivor line identifies that site without mixing text into stdout
+      And the exit code is 0
+
+    @wip @slice-81 @ID-MUT-434
+    Scenario: A changed line with no test coverage stays visible in a report
+      Given a committed change adding an executable line the tests do not reach
+      When I run mutation run with --report-only --since base --fail-uncovered=lines --json on that change
+      Then the JSON report identifies the uncovered line
+      And the exit code is 0
+
+    @wip @slice-81 @ID-MUT-435
+    Scenario: A failed baseline still fails a report-only run
+      Given a project whose original tests fail before mutation
+      When I run mutation run with --report-only --json on that project
+      Then the JSON report identifies the baseline failure and the command exits non-zero
+
+    @wip @slice-81 @ID-MUT-436
+    Scenario: A counted run that cannot execute still fails
+      Given a committed project whose configured test list command fails
+      When I run mutation run with --report-only --count 1 --json on that project
+      Then the JSON report identifies the failed preparation and the command exits non-zero
