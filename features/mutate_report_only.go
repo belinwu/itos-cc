@@ -54,7 +54,18 @@ func (q *strictMutation) reportOnlySteps(sc *godog.ScenarioContext) {
 		if err != nil {
 			return err
 		}
-		return reportSurvivorLines(w.stderr, fmt.Sprint(objectList(a, "selected")[0]["identity"]))
+		identity := fmt.Sprint(objectList(a, "selected")[0]["identity"])
+		if err := reportSurvivorLines(w.stderr, identity); err != nil {
+			return err
+		}
+		code, out, log, err := w.capture(w.dir, w.env(), "mutation", "run", "--report-only", "--count", "1", "--workers", "1", q.file)
+		if err != nil {
+			return err
+		}
+		if code != 0 || strings.Contains(log, identity) {
+			return fmt.Errorf("plain counted run exit %d, stdout %q, stderr %q", code, out, log)
+		}
+		return reportSurvivorLines(out, identity)
 	})
 	sc.Step(`^the JSON report identifies the uncovered line$`, func() error {
 		a, err := w.json()
