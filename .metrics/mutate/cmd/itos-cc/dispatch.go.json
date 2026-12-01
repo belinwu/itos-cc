@@ -1301,7 +1301,7 @@
       "start_line": 117,
       "end_line": 143,
       "killed": 12,
-      "survived": 2,
+      "survived": 1,
       "uncovered": 0,
       "sites": 14,
       "mutants": [
@@ -1375,7 +1375,7 @@
           "offset": 318,
           "original": "0",
           "replacement": "1",
-          "outcome": "survived",
+          "outcome": "killed",
           "scope": "listed",
           "tests": [
             "ID-CLI-02",
@@ -1917,6 +1917,11 @@
             "ID-UNIT-15",
             "ID-UNIT-16",
             "ID-UNIT-17"
+          ],
+          "flaky": true,
+          "outcomes": [
+            "killed",
+            "survived"
           ]
         },
         {
