@@ -6838,3 +6838,17 @@ items:
     status: done
     depends_on: []
     kind: task
+  - id: bug-14
+    title: mutation run --report-only still fails a completed run on a flaky mutant
+    phase: 1
+    owner: null
+    status: todo
+    depends_on: []
+    kind: bug
+    why: >
+      The person, 2026-11-30, confirmed 2026-12-02: mutation results report and never fail. Under
+      --report-only a flaky mutant (its tests killed it in one run and missed it in another) is
+      reported as mutation.flaky with its outcomes, visible as a sign of a nondeterministic test,
+      and the completed run exits 0. Baseline, selection, list and preparation failures still fail;
+      without --report-only nothing changes. Seen in nightly run 46849108263: 1897 survivors
+      reported, exit 1 on one flaky mutant at internal/covrun/run.go:233.
