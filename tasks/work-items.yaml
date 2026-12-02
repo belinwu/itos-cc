@@ -6841,8 +6841,8 @@ items:
   - id: bug-14
     title: mutation run --report-only still fails a completed run on a flaky mutant
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: []
     kind: bug
     why: >
