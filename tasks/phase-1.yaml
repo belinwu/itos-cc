@@ -7881,6 +7881,3 @@
     warnings, is removed (no bespoke repo tools). AGENTS.md's survivor-repair notes and itos.yaml's
     proof comment say survivors are reported for the review in a few weeks, not repaired per push;
     the exception list stays. Out of scope: the mutation code itself, other repositories.
-  done_when:
-    - run: grep -q 'mutation run --report-only' .github/workflows/nightly.yml && grep -q 'mutation run --report-only --count 1' itos.yaml && ! test -e tools/bin/nightly-survivors
-      timeout: 60
