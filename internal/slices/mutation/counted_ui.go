@@ -391,6 +391,10 @@ func (p *Presentation) reportCounted(r *countedResult, failUncovered func(counte
 		case site.State == "judged" && site.Flaky:
 			// Its tests decide it differently with nothing changed: the fix
 			// is in them, as for a flaky mutant sample finds.
+			if p.ReportOnly && p.JSON {
+				p.UI.Line(fmt.Sprintf("flaky %s → %s in %s, %s: %s", Quote(site.Original), Quote(site.Replacement),
+					site.Function, SiteAt(p.UI.Show(site.File), site.Line, site.Column), strings.Join(site.Outcomes, ", ")))
+			}
 			p.report(countedMutantProblem(site, m, "mutation.flaky",
 				fmt.Sprintf("gave %s in its %d runs: its tests decide it differently with nothing changed", strings.Join(site.Outcomes, ", "), len(site.Outcomes)),
 				flakyFix).With("outcome", site.Outcome).With("outcomes", site.Outcomes))

@@ -27,14 +27,14 @@ type Presentation struct {
 func (p *Presentation) report(problem *cli.Problem) { p.Problems = append(p.Problems, problem) }
 
 // reportFindings keeps the usual finding records and removes their effect on
-// the exit status after a completed report-only run.
+// the exit status (flaky ones too) after a completed report-only run.
 func (p *Presentation) reportFindings(completed bool) {
 	if !p.ReportOnly || !completed {
 		return
 	}
 	for _, problem := range p.Problems {
 		switch problem.Rule {
-		case "mutation.survived", "mutation.uncovered", "mutation.uncovered-statement":
+		case "mutation.survived", "mutation.flaky", "mutation.uncovered", "mutation.uncovered-statement":
 			problem.Advisory = true
 		}
 	}
@@ -110,6 +110,9 @@ func (p *Presentation) flaky(rel, function string, m mutants.Mutant) {
 	if !p.JSON {
 		_, _ = fmt.Fprintf(p.UI.Stdout, "  flaky %s → %s in %s, %s: %s\n",
 			Quote(m.Original), Quote(m.Replacement), function, SiteAt(p.UI.Show(rel), m.Line, m.Column), now)
+	} else if p.ReportOnly {
+		p.UI.Line(fmt.Sprintf("flaky %s → %s in %s, %s: %s",
+			Quote(m.Original), Quote(m.Replacement), function, SiteAt(p.UI.Show(rel), m.Line, m.Column), now))
 	}
 	problem := cli.NewProblem(cli.CodeNo, "mutation.flaky",
 		fmt.Sprintf("%s:%d:%d: %s → %s in %s is flaky: its runs gave %s, so its tests decide it differently with nothing changed",
