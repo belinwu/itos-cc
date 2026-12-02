@@ -131,7 +131,7 @@
     {
       "namespace": "github.com/donvargax/itos-cc/internal/slices/mutation.proofTally",
       "name": "summary",
-      "hash": "6fb7f46c69064e0d",
+      "hash": "47758374fd156a7c",
       "start_line": 40,
       "end_line": 49,
       "killed": 6,
@@ -141,16 +141,16 @@
       "mutants": [
         {
           "line": 41,
-          "column": 19,
-          "offset": 100,
-          "original": ">",
-          "replacement": ">=",
+          "column": 28,
+          "offset": 109,
+          "original": "!=",
+          "replacement": "==",
           "outcome": "killed"
         },
         {
           "line": 41,
-          "column": 21,
-          "offset": 102,
+          "column": 31,
+          "offset": 112,
           "original": "0",
           "replacement": "1",
           "outcome": "killed"
@@ -158,7 +158,7 @@
         {
           "line": 44,
           "column": 14,
-          "offset": 135,
+          "offset": 145,
           "original": "==",
           "replacement": "!=",
           "outcome": "killed"
@@ -166,7 +166,7 @@
         {
           "line": 44,
           "column": 17,
-          "offset": 138,
+          "offset": 148,
           "original": "0",
           "replacement": "1",
           "outcome": "killed"
@@ -174,7 +174,7 @@
         {
           "line": 45,
           "column": 33,
-          "offset": 174,
+          "offset": 184,
           "original": "1",
           "replacement": "0",
           "outcome": "killed"
@@ -182,7 +182,7 @@
         {
           "line": 47,
           "column": 32,
-          "offset": 211,
+          "offset": 221,
           "original": "1",
           "replacement": "0",
           "outcome": "killed"
@@ -259,7 +259,9 @@
             "ID-MUT-186",
             "ID-MUT-246",
             "ID-MUT-386",
-            "ID-MUT-426"
+            "ID-MUT-426",
+            "ID-MUT-433",
+            "ID-MUT-434"
           ]
         },
         {
@@ -438,10 +440,12 @@
     "ID-MUT-402": "features/mutate.feature",
     "ID-MUT-420": "features/mutate.feature",
     "ID-MUT-422": "features/mutate.feature",
-    "ID-MUT-426": "features/mutate.feature"
+    "ID-MUT-426": "features/mutate.feature",
+    "ID-MUT-433": "features/mutate.feature",
+    "ID-MUT-434": "features/mutate.feature"
   },
   "listed_files": {
-    "features/mutate.feature": "fbdf82c6ec12e0dd9a3976f767d588a860cf0b97009375798dd517a4f1c9d885"
+    "features/mutate.feature": "91588d8db6e8992db9bb39432fd412fec324417c0203dd662413f4734410fe02"
   },
   "support": {
     "cmd/itos-cc/run_fakes_test.go": "87b59ecdb93be64f2c6b95dacfb228f3165ff0001f7ab317cc5074df93df6883",
@@ -605,6 +609,7 @@
     "features/mutate_pristine.go": "2df752c7cb7a2aa5eb0ad235a1e7e361ac45a675574a385fd0345ea657a6db90",
     "features/mutate_proof_summary.go": "baa4f37a4159a4c240d2594b5c83248fc8c2bd0869d4736f42074b1d585b1ba4",
     "features/mutate_raw_json.go": "f785499f801f7e3bbdccead4b8e10d5d74d031e7ff08a8dd510917b1ed50c67f",
+    "features/mutate_report_only.go": "9c300eef06a9cc7a9bd6491b042e1141be4f131399b58fcc23f22febb215f9ab",
     "features/mutate_result.go": "8b7f1fb72706a12bb8fcdeab413037d764089533a58df029f61cecdeb4b6f2cb",
     "features/mutate_result_fixture.go": "d7bf2beeda3d8c0749055e285406d91a0ff80c8b5c72a638bce079ff1c6cb5ac",
     "features/mutate_result_late.go": "eb706171cf7ac084ba7795549fc57a2913e732232672adbcedb48aa7c8a8c767",
@@ -625,7 +630,7 @@
     "features/mutate_sites.go": "3c3f28c54a7c24ff18e03f08d2c53b98a1ab654e2ff8398daefa125845c603c3",
     "features/mutate_stale_identity.go": "7ef0e92fa1f646156fd4f04fdc5e25441f741b29b0fbda1840b6517601764e49",
     "features/mutate_stale_two_moved.go": "361afd427df0c4b6c79ac79e4dc832b41d901b0cefe54055067d99731e560229",
-    "features/mutate_strict.go": "1677afa53a8e6ab647756c108618a992ade6222e3f9360a2f34446a702cd17e5",
+    "features/mutate_strict.go": "e3786c44d3054d403a3823dcefc843a883a93a1ea81c9333252cb84734f04d28",
     "features/mutate_strict_changed.go": "64703ddf113eef40bda8a8dcfcf5f09440a5067c5086777bf9d18e195dd94d5c",
     "features/mutate_strict_changed_fixture.go": "fe8afd2affa6023cc6bd2c7eb5dcad18ff272934dc459fa5073ed20b80cd4531",
     "features/mutate_strict_comment.go": "8f609a5097ce959f3bf57554db516837c21d6bb288d2725329ab197e7cee0d08",

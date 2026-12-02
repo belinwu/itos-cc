@@ -536,6 +536,9 @@
             "ID-MUT-389",
             "ID-MUT-393",
             "ID-MUT-394",
+            "ID-MUT-432",
+            "ID-MUT-433",
+            "ID-MUT-435",
             "ID-SCRAP-01",
             "ID-SCRAP-02",
             "ID-SCRAP-03",
@@ -685,74 +688,74 @@
     {
       "namespace": "github.com/donvargax/itos-cc/internal/cli.UI",
       "name": "Emit",
-      "hash": "6e61bb90977fb967",
+      "hash": "e542616475555231",
       "start_line": 138,
-      "end_line": 161,
+      "end_line": 162,
       "killed": 8,
       "survived": 0,
       "uncovered": 0,
       "sites": 8,
       "mutants": [
         {
-          "line": 141,
+          "line": 142,
           "column": 11,
-          "offset": 117,
+          "offset": 145,
           "original": "!=",
           "replacement": "==",
           "outcome": "killed"
         },
         {
-          "line": 143,
+          "line": 144,
           "column": 11,
-          "offset": 170,
+          "offset": 198,
           "original": "==",
           "replacement": "!=",
           "outcome": "killed"
         },
         {
-          "line": 147,
+          "line": 148,
           "column": 19,
-          "offset": 240,
+          "offset": 268,
           "original": "1",
           "replacement": "0",
           "outcome": "killed"
         },
         {
-          "line": 148,
-          "column": 29,
-          "offset": 270,
+          "line": 149,
+          "column": 20,
+          "offset": 289,
           "original": "==",
           "replacement": "!=",
           "outcome": "killed"
         },
         {
-          "line": 148,
-          "column": 32,
-          "offset": 273,
+          "line": 149,
+          "column": 23,
+          "offset": 292,
           "original": "0",
           "replacement": "1",
           "outcome": "killed"
         },
         {
-          "line": 149,
+          "line": 150,
           "column": 20,
-          "offset": 294,
+          "offset": 313,
           "original": ">",
           "replacement": ">=",
           "outcome": "killed"
         },
         {
-          "line": 149,
+          "line": 150,
           "column": 22,
-          "offset": 296,
+          "offset": 315,
           "original": "0",
           "replacement": "1",
           "outcome": "killed"
         },
         {
-          "line": 155,
+          "line": 156,
           "column": 7,
-          "offset": 395,
+          "offset": 414,
           "original": "!",
           "replacement": "",
           "outcome": "killed"
@@ -762,42 +765,50 @@
     {
       "namespace": "github.com/donvargax/itos-cc/internal/cli",
       "name": "ExitCode",
-      "hash": "b4d69ac13fbe19f2",
-      "start_line": 166,
-      "end_line": 176,
-      "killed": 4,
+      "hash": "25ffc66a94e6d8cc",
+      "start_line": 167,
+      "end_line": 177,
+      "killed": 5,
       "survived": 0,
       "uncovered": 0,
-      "sites": 4,
+      "sites": 5,
       "mutants": [
         {
-          "line": 168,
-          "column": 74,
-          "offset": 149,
+          "line": 169,
+          "column": 67,
+          "offset": 142,
+          "original": "!",
+          "replacement": "",
+          "outcome": "killed"
+        },
+        {
+          "line": 169,
+          "column": 79,
+          "offset": 154,
+          "original": "&&",
+          "replacement": "||",
+          "outcome": "killed"
+        },
+        {
+          "line": 169,
+          "column": 89,
+          "offset": 164,
           "original": "==",
           "replacement": "!=",
           "outcome": "killed"
         },
         {
-          "line": 172,
-          "column": 19,
-          "offset": 202,
-          "original": ">",
-          "replacement": ">=",
+          "line": 173,
+          "column": 66,
+          "offset": 264,
+          "original": "!",
+          "replacement": "",
           "outcome": "killed"
         },
         {
-          "line": 172,
-          "column": 21,
-          "offset": 204,
-          "original": "0",
-          "replacement": "1",
-          "outcome": "killed"
-        },
-        {
-          "line": 175,
+          "line": 176,
           "column": 9,
-          "offset": 241,
+          "offset": 314,
           "original": "0",
           "replacement": "1",
           "outcome": "killed"
@@ -808,15 +819,15 @@
       "namespace": "github.com/donvargax/itos-cc/internal/cli.UI",
       "name": "Problems",
       "hash": "f3b67f879b523034",
-      "start_line": 184,
-      "end_line": 206,
+      "start_line": 185,
+      "end_line": 207,
       "killed": 8,
       "survived": 0,
       "uncovered": 0,
       "sites": 8,
       "mutants": [
         {
-          "line": 185,
+          "line": 186,
           "column": 9,
           "offset": 54,
           "original": "==",
@@ -824,7 +835,7 @@
           "outcome": "killed"
         },
         {
-          "line": 190,
+          "line": 191,
           "column": 13,
           "offset": 136,
           "original": "false",
@@ -832,7 +843,7 @@
           "outcome": "killed"
         },
         {
-          "line": 193,
+          "line": 194,
           "column": 6,
           "offset": 203,
           "original": "!",
@@ -840,7 +851,7 @@
           "outcome": "killed"
         },
         {
-          "line": 193,
+          "line": 194,
           "column": 10,
           "offset": 207,
           "original": "&&",
@@ -848,7 +859,7 @@
           "outcome": "killed"
         },
         {
-          "line": 194,
+          "line": 195,
           "column": 39,
           "offset": 282,
           "original": "true",
@@ -856,7 +867,7 @@
           "outcome": "killed"
         },
         {
-          "line": 196,
+          "line": 197,
           "column": 21,
           "offset": 311,
           "original": "||",
@@ -864,7 +875,7 @@
           "outcome": "killed"
         },
         {
-          "line": 197,
+          "line": 198,
           "column": 6,
           "offset": 322,
           "original": "!",
@@ -872,7 +883,7 @@
           "outcome": "killed"
         },
         {
-          "line": 202,
+          "line": 203,
           "column": 5,
           "offset": 409,
           "original": "!",
@@ -885,15 +896,15 @@
       "namespace": "github.com/donvargax/itos-cc/internal/cli.UI",
       "name": "classify",
       "hash": "6659cebeb0f5690f",
-      "start_line": 210,
-      "end_line": 220,
+      "start_line": 211,
+      "end_line": 221,
       "killed": 3,
       "survived": 0,
       "uncovered": 0,
       "sites": 3,
       "mutants": [
         {
-          "line": 212,
+          "line": 213,
           "column": 25,
           "offset": 112,
           "original": "true",
@@ -901,7 +912,7 @@
           "outcome": "killed"
         },
         {
-          "line": 216,
+          "line": 217,
           "column": 21,
           "offset": 209,
           "original": "true",
@@ -909,7 +920,7 @@
           "outcome": "killed"
         },
         {
-          "line": 219,
+          "line": 220,
           "column": 14,
           "offset": 234,
           "original": "false",
@@ -922,15 +933,15 @@
       "namespace": "github.com/donvargax/itos-cc/internal/cli",
       "name": "leaves",
       "hash": "ed05f88eafcda583",
-      "start_line": 223,
-      "end_line": 233,
+      "start_line": 224,
+      "end_line": 234,
       "killed": 1,
       "survived": 0,
       "uncovered": 0,
       "sites": 1,
       "mutants": [
         {
-          "line": 225,
+          "line": 226,
           "column": 5,
           "offset": 88,
           "original": "!",
@@ -943,15 +954,15 @@
       "namespace": "github.com/donvargax/itos-cc/internal/cli",
       "name": "Internal",
       "hash": "bb7e50949403d041",
-      "start_line": 236,
-      "end_line": 238,
+      "start_line": 237,
+      "end_line": 239,
       "killed": 2,
       "survived": 0,
       "uncovered": 0,
       "sites": 2,
       "mutants": [
         {
-          "line": 237,
+          "line": 238,
           "column": 107,
           "offset": 142,
           "original": "+",
@@ -959,7 +970,7 @@
           "outcome": "killed"
         },
         {
-          "line": 237,
+          "line": 238,
           "column": 114,
           "offset": 149,
           "original": "+",
@@ -972,15 +983,15 @@
       "namespace": "github.com/donvargax/itos-cc/internal/cli.UI",
       "name": "JSON",
       "hash": "a6fd3c664bab1b25",
-      "start_line": 242,
-      "end_line": 249,
+      "start_line": 243,
+      "end_line": 250,
       "killed": 2,
       "survived": 0,
       "uncovered": 0,
       "sites": 2,
       "mutants": [
         {
-          "line": 245,
+          "line": 246,
           "column": 20,
           "offset": 105,
           "original": "false",
@@ -1405,6 +1416,10 @@
             "ID-MUT-425",
             "ID-MUT-426",
             "ID-MUT-427",
+            "ID-MUT-433",
+            "ID-MUT-434",
+            "ID-MUT-435",
+            "ID-MUT-436",
             "ID-SCRAP-01",
             "ID-SCRAP-02",
             "ID-SCRAP-03",
@@ -1441,7 +1456,7 @@
           ]
         },
         {
-          "line": 246,
+          "line": 247,
           "column": 31,
           "offset": 142,
           "original": "!=",
@@ -1454,8 +1469,8 @@
       "namespace": "github.com/donvargax/itos-cc/internal/cli.UI",
       "name": "Line",
       "hash": "959e69b3eb0db8d2",
-      "start_line": 253,
-      "end_line": 255,
+      "start_line": 254,
+      "end_line": 256,
       "killed": 0,
       "survived": 0,
       "uncovered": 0,
@@ -1840,6 +1855,11 @@
     "ID-MUT-43": "features/mutate.feature",
     "ID-MUT-430": "features/mutate.feature",
     "ID-MUT-431": "features/mutate.feature",
+    "ID-MUT-432": "features/mutate.feature",
+    "ID-MUT-433": "features/mutate.feature",
+    "ID-MUT-434": "features/mutate.feature",
+    "ID-MUT-435": "features/mutate.feature",
+    "ID-MUT-436": "features/mutate.feature",
     "ID-MUT-44": "features/mutate.feature",
     "ID-MUT-45": "features/mutate.feature",
     "ID-MUT-46": "features/mutate.feature",
@@ -1997,7 +2017,7 @@
     "features/graph_command.feature": "689075d30e5f2845dbba67cb6a324557d683ac4a89d6adfb10101fd554b759f4",
     "features/history.feature": "62a98cc04fd4ce8063f236747b11b06604e1c94b7483853d1093f120c309459b",
     "features/metrics_snapshots.feature": "dc436817eb86c3be4243d0c47291c2d284084924b84a2981489cc6c418e5ea53",
-    "features/mutate.feature": "fbdf82c6ec12e0dd9a3976f767d588a860cf0b97009375798dd517a4f1c9d885",
+    "features/mutate.feature": "91588d8db6e8992db9bb39432fd412fec324417c0203dd662413f4734410fe02",
     "features/scrap.feature": "fad7c0b4e2726868053c02551358ee0085df8ffeb6319c7e0a52b4d836180207",
     "features/units.feature": "7281bdd16d1085fa607f647649d56b5583ac16c712997f241c717b276e3a1c04"
   },
@@ -2163,6 +2183,7 @@
     "features/mutate_pristine.go": "2df752c7cb7a2aa5eb0ad235a1e7e361ac45a675574a385fd0345ea657a6db90",
     "features/mutate_proof_summary.go": "baa4f37a4159a4c240d2594b5c83248fc8c2bd0869d4736f42074b1d585b1ba4",
     "features/mutate_raw_json.go": "f785499f801f7e3bbdccead4b8e10d5d74d031e7ff08a8dd510917b1ed50c67f",
+    "features/mutate_report_only.go": "9c300eef06a9cc7a9bd6491b042e1141be4f131399b58fcc23f22febb215f9ab",
     "features/mutate_result.go": "8b7f1fb72706a12bb8fcdeab413037d764089533a58df029f61cecdeb4b6f2cb",
     "features/mutate_result_fixture.go": "d7bf2beeda3d8c0749055e285406d91a0ff80c8b5c72a638bce079ff1c6cb5ac",
     "features/mutate_result_late.go": "eb706171cf7ac084ba7795549fc57a2913e732232672adbcedb48aa7c8a8c767",
@@ -2183,7 +2204,7 @@
     "features/mutate_sites.go": "3c3f28c54a7c24ff18e03f08d2c53b98a1ab654e2ff8398daefa125845c603c3",
     "features/mutate_stale_identity.go": "7ef0e92fa1f646156fd4f04fdc5e25441f741b29b0fbda1840b6517601764e49",
     "features/mutate_stale_two_moved.go": "361afd427df0c4b6c79ac79e4dc832b41d901b0cefe54055067d99731e560229",
-    "features/mutate_strict.go": "1677afa53a8e6ab647756c108618a992ade6222e3f9360a2f34446a702cd17e5",
+    "features/mutate_strict.go": "e3786c44d3054d403a3823dcefc843a883a93a1ea81c9333252cb84734f04d28",
     "features/mutate_strict_changed.go": "64703ddf113eef40bda8a8dcfcf5f09440a5067c5086777bf9d18e195dd94d5c",
     "features/mutate_strict_changed_fixture.go": "fe8afd2affa6023cc6bd2c7eb5dcad18ff272934dc459fa5073ed20b80cd4531",
     "features/mutate_strict_comment.go": "8f609a5097ce959f3bf57554db516837c21d6bb288d2725329ab197e7cee0d08",
