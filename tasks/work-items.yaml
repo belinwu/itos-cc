@@ -6828,10 +6828,6 @@ items:
     title: Report mutation survivors and uncovered lines without failing a completed run
     phase: 1
     owner: donvargax
-    status: doing
+    status: done
     depends_on: []
     kind: slice
-    why: >
-      Consumers need survivor identities and coverage findings from complete and counted runs while
-      a failed baseline or execution still fails CI. Make this opt-in with --report-only and retain
-      the existing JSON contract.
