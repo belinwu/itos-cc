@@ -7867,3 +7867,20 @@
     the settings adapter's Suggest and tools/bin/assemble, keeping the command line's contract
     (docs/CLI.md) and its parse problems as they are. A change in what a user sees is a finding to
     report, not to absorb. No other dependency moves.
+- id: T-253
+  type: ci
+  title: itos-cc's own CI and nightly report mutation survivors without failing
+  why: >
+    The person, 2026-11-30: mutation testing is report-only everywhere. It keeps running and
+    printing survivors, but no push, item or nightly fails on a surviving or uncovered mutant
+    (weir's sample: repairs cost about 0.75M tokens and found weak assertions, no product bugs).
+    v0.52.0 ships itos-cc mutation run --report-only (slice-81). Use it here: proof.code's check
+    gains --report-only, so a baseline, preparation or coverage failure still fails the push but a
+    survivor or uncovered line only reports; the nightly's Mutate step calls mutation run
+    --report-only directly and tools/bin/nightly-survivors, which only turned survivors into
+    warnings, is removed (no bespoke repo tools). AGENTS.md's survivor-repair notes and itos.yaml's
+    proof comment say survivors are reported for the review in a few weeks, not repaired per push;
+    the exception list stays. Out of scope: the mutation code itself, other repositories.
+  done_when:
+    - run: grep -q 'mutation run --report-only' .github/workflows/nightly.yml && grep -q 'mutation run --report-only --count 1' itos.yaml && ! test -e tools/bin/nightly-survivors
+      timeout: 60
