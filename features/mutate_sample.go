@@ -115,6 +115,8 @@ func sampleMutationSteps(sc *godog.ScenarioContext, m *mutateState, s *sinceMuta
 	sc.Step(`^that mutant is recorded with "flaky": true and "outcomes" \["([^"]*)", "([^"]*)"\]$`, func(first, second string) error {
 		return p.recordedFlaky(first, second)
 	})
+	sc.Step(`^the report names it "mutation\.flaky" with outcomes "([^"]*)", "([^"]*)"$`, p.flakyReported)
+	sc.Step(`^stderr has a "flaky" line for it, in the shape of a survivor's$`, p.flakyLineOnStderr)
 	sc.Step(`^stdout lists it on a "flaky" line, and src/board\.ts's summary counts 1 flaky$`, p.flakyListed)
 	sc.Step(`^the snapshot records a mutant of "Board#place" as flaky, with outcomes killed and survived$`, p.recordFlaky)
 	sc.Step(`^once the tests kill it on every run, "itos-cc mutation run src/board\.ts" records it killed with no "flaky" key, and check exits 0$`, p.settled)

@@ -7236,3 +7236,26 @@ Feature: Mutation testing
       Given a committed project whose configured test list command fails
       When I run mutation run with --report-only --count 1 --json on that project
       Then the JSON report identifies the failed preparation and the command exits non-zero
+
+    # bug-14 (the person, 2026-11-30, confirmed 2026-12-02): mutation
+    # results report and never fail. A flaky mutant, which its tests kill on
+    # one run and miss on another, is reported as mutation.flaky with its
+    # outcomes under --report-only, as a survivor is, and no longer fails the
+    # completed run. Without --report-only it still exits 1 (ID-MUT-351).
+    @bug-14 @ID-MUT-437 @language-tools
+    Scenario: A full report-only run reports a flaky mutant and exits 0
+      Given the snapshot records a mutant of "Board#place" as survived
+      But the tests kill it on one run and miss it on the next, with nothing they hash changed
+      When I run "itos-cc mutation run --report-only --json src/board.ts"
+      Then the report names it "mutation.flaky" with outcomes "killed", "survived"
+      And the exit code is 0
+      And stderr has a "flaky" line for it, in the shape of a survivor's
+
+    @bug-14 @ID-MUT-438
+    Scenario: A counted report-only run reports a flaky site and exits 0
+      Given a committed Go module whose "example.com/fx/board#Count" survives its test
+      But its test kills that mutant on one run and misses it on the next, with nothing it hashes changed
+      When I run "itos-cc mutation run --report-only --count 1 --repeat 2 --json"
+      Then the report names its site "mutation.flaky" with outcomes "killed", "survived"
+      And the exit code is 0
+      And stderr has a "flaky" line for its site, in the shape of a survivor's
