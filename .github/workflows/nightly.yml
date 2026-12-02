@@ -6,12 +6,10 @@ name: Nightly
 # line (decision 49, T-46), so a kill rests on the spec. Killed mutants are
 # cached in .metrics/mutate/, which is committed back to main so
 # the next night, and everyone's local runs, reuse the kills of unchanged
-# functions instead of starting over. itos-cc mutation run exits 1 when any
-# mutant survives, which is most nights, and when it fails in other ways, so
-# tools/bin/nightly-survivors reads its report: a night whose only problems
-# are survivors is green, each one a warning, and red means the run itself or
-# another step failed (T-229). The results are committed either way, and a
-# push's code proof still fails on a survivor. A run cut off before it
+# functions instead of starting over. The run is --report-only (T-253): a
+# night whose only findings are survivors or uncovered code is green and
+# prints them for the review in a few weeks, and red means the run itself or
+# another step failed. The results are committed either way. A run cut off before it
 # finishes keeps what it judged and commits that too, under a subject that
 # says it is partial (T-46), so the job's colour never has to say how far the
 # run got.
@@ -79,24 +77,19 @@ jobs:
       # ci.yml, runs the release itos.yaml pins.
       - uses: donvargax/itos@d02a769a8ea00030f5b385c06428485c23063318 # v7.4.0
 
-      # Fails the job as it exits. With no path, mutation run judges every
-      # source of the repository that itos-cc.yaml's exclude leaves in; with
-      # no --all-tests, a survivor of its own tests runs the listed scenarios
-      # that reach its line, every scenario having run once first for its
-      # coverage. --no-annotate: no committed source carries the summary
-      # comment, and the job must not rewrite the sources.
-      # --json, for nightly-survivors, built here and outside the work tree
-      # as itos-cc is: exit 1 whose only problems are mutation.survived
-      # becomes 0 with a ::warning for each, and every other exit passes
-      # through, as tests.list-failed, mutation.baseline-failed and
-      # mutation.flaky are exit 1 too. --json takes the per-file text off
-      # stdout, so the log holds the report, stderr's progress and, after
-      # them, those warnings, which also reach the run's page.
+      # --report-only: a completed run that finds only survivors or uncovered
+      # code exits 0 and prints each survivor; a baseline, preparation, trial
+      # or coverage failure still exits non-zero. With no path, mutation run
+      # judges every source of the repository that itos-cc.yaml's exclude
+      # leaves in; with no --all-tests, a survivor of its own tests runs the
+      # listed scenarios that reach its line, every scenario having run once
+      # first for its coverage. --no-annotate: no committed source carries
+      # the summary comment, and the job must not rewrite the sources.
+      # --json takes the per-file text off stdout, so the log holds the
+      # report and stderr's progress and survivor lines.
       # timeout interrupts the run with SIGINT after 330 minutes, well before
       # the job's 360, and mutation run keeps what it finished when
       # interrupted, writing each file it judged (README, mutation run);
-      # timeout signals its whole process group, so the SIGINT reaches
-      # mutation run under nightly-survivors, which waits for it to end;
       # --kill-after ends it should it not stop within 10 minutes. The exit
       # status goes to the commit step, which words its subject by it: 0 or 1
       # is a run that finished over the whole repository, anything else
@@ -106,14 +99,12 @@ jobs:
         id: mutate
         timeout-minutes: 345
         run: |
-          go build -o "$RUNNER_TEMP/nightly-survivors" ./tools/bin/nightly-survivors
           set +e
           timeout --signal=INT --kill-after=10m 330m \
-            "$RUNNER_TEMP/nightly-survivors" -- \
-            "$RUNNER_TEMP/itos-cc" mutation run --no-annotate --json
+            "$RUNNER_TEMP/itos-cc" mutation run --report-only --no-annotate --json
           status=$?
           echo "status=$status" >> "$GITHUB_OUTPUT"
-          echo "mutation run, its survivors aside, ended with exit status $status."
+          echo "mutation run ended with exit status $status."
           exit "$status"
 
       # Runs whether Mutate passed, failed or was cut off, even in a

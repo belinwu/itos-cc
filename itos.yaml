@@ -195,27 +195,20 @@ ci:
 # tree with no cache: nothing records a push's changed functions before it
 # is judged (no agent mutates this code on its machine, and the nightly
 # records once a day), so a check reading .metrics/mutate/ (mutation
-# check) would fail every Go push. --fail-uncovered=lines holds the lines
-# the range adds or changes to strict coverage (itos-cc's =lines): old
+# check) would fail every Go push. --report-only (T-253): a surviving
+# mutant and an uncovered line are printed for the review in a few weeks,
+# not repaired per push, and fail nothing; a baseline, preparation, trial
+# or coverage failure still fails the push. --fail-uncovered=lines holds
+# the report to the lines the range adds or changes (itos-cc's =lines): old
 # uncovered code beside a change is not the range's. --seed {base} draws
-# the site by the range's start, not HEAD (itos-cc's default seed), so a
-# repair push usually re-judges what failed, though a site a later push
-# adds to the range can outrank it and be drawn instead: the repair proves
-# a kill by the mutant's own tests with mutation run --site on the
-# survivor's identity and --own-tests, which runs no listed test, the one
-# local mutation run AGENTS.md allows, and a kill by a listed scenario by
-# hand. A range with no site passes. Both
-# jobs set up what any drawn site needs, as nightly.yml does: Go, Node and
-# npm ci in viewer/, without which a viewer site fails its baseline, and
-# itos for mutation.tests' list command, whose tools/bin/listed-scenarios
-# names only the scenarios TestScenarios runs, since the counted run fails
-# closed on a listed test with no per-ID coverage data. A survivor in a
-# function the push changed is killed by a test in that push; one its
-# agent judges truly equivalent is reported with the reasoning, and the
-# coordinator approves it, or sends it back for a test, before its
-# exception lands in itos-cc.yaml with its reason (the person reviews the
-# exceptions weekly); never by weakening this step.
+# the site by the range's start, not HEAD (itos-cc's default seed). A range
+# with no site passes. Both jobs set up what any drawn site needs, as
+# nightly.yml does: Go, Node and npm ci in viewer/, without which a viewer
+# site fails its baseline, and itos for mutation.tests' list command, whose
+# tools/bin/listed-scenarios names only the scenarios TestScenarios runs,
+# since the counted run fails closed on a listed test with no per-ID
+# coverage data. The exceptions in itos-cc.yaml stay as they are.
 proof:
   code:
     paths: ["**/*.go", "viewer/src/**/*.ts"]
-    check: "go run ./cmd/itos-cc mutation run --count 1 --since {base} --seed {base} --fail-uncovered=lines --json"
+    check: "go run ./cmd/itos-cc mutation run --report-only --count 1 --since {base} --seed {base} --fail-uncovered=lines --json"
