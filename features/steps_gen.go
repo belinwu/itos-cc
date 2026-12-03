@@ -20,5 +20,6 @@ var stepped = []featureFile{
 	metricsSnapshotsFeature,
 	mutateFeature,
 	scrapFeature,
+	testsFeature,
 	unitsFeature,
 }
