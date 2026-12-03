@@ -6872,14 +6872,15 @@ items:
       exists. In a repository with no feature file, every unit of tests (Go: every package with a
       Test function) needs an entry. The Go adapter finds tests by parsing _test.go files, not by
       running go.
-  - id: tests-plan
+  - id: slice-86
     title: "tests plan: language-neutral jobs for the smoke set plus the tests a range names, or the whole suite in shards"
     phase: 1
     owner: null
     status: todo
     depends_on: [slice-85]
-    kind: idea
+    kind: slice
     why: >
+      Was tests-plan.
       Part of the language-neutral tests command group (the person, 2026-12-03): itos-cc decides
       which tests CI runs for a change, so no project keeps its own planner script. The core is
       neutral: scenarios are Gherkin .feature files and their @ID-... tags whatever the language,
@@ -6932,7 +6933,7 @@ items:
     phase: 1
     owner: null
     status: todo
-    depends_on: [tests-plan, tests-report]
+    depends_on: [slice-86, tests-report]
     kind: idea
     why: >
       The tests command group's TypeScript adapter, after the Go one ships: run a set of scenario
@@ -6944,7 +6945,7 @@ items:
     phase: 1
     owner: null
     status: todo
-    depends_on: [tests-plan, tests-report]
+    depends_on: [slice-86, tests-report]
     kind: idea
     why: >
       The tests command group's Python adapter, after the Go one ships: run a set of scenario IDs
@@ -6955,7 +6956,7 @@ items:
     phase: 1
     owner: null
     status: todo
-    depends_on: [tests-plan, tests-report]
+    depends_on: [slice-86, tests-report]
     kind: idea
     why: >
       The tests command group's Kotlin adapter, after the Go one ships: run a set of scenario IDs
@@ -6966,7 +6967,7 @@ items:
     phase: 1
     owner: null
     status: todo
-    depends_on: [tests-plan, tests-report]
+    depends_on: [slice-86, tests-report]
     kind: idea
     why: >
       The tests command group's Dart adapter, after the Go one ships: run a set of scenario IDs
