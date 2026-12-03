@@ -18,6 +18,11 @@ type dispatched struct {
 	} `cmd:"" help:"a group"`
 	Crap    struct{} `cmd:"" help:"score it"`
 	Version struct{} `cmd:"" help:"print the version"`
+	Nest    struct {
+		Inner struct {
+			Check struct{} `cmd:"" help:"check it"`
+		} `cmd:"" help:"a group in a group"`
+	} `cmd:"" help:"a group of groups"`
 }
 
 func dispatchModel(t *testing.T) *kong.Application {
@@ -71,14 +76,17 @@ func TestDispatchFindsTheTopLevelHelp(t *testing.T) {
 func TestDispatchReadsHelpsTopics(t *testing.T) {
 	app := dispatchModel(t)
 	for args, want := range map[string][]string{
-		"help units":          {"units"},
-		"help group":          {"group"},
-		"help group run":      {"group", "run"},
-		"help --json crap":    {"crap"},
-		"--json help crap":    {"crap"},
-		"help version":        {"version"},
-		"help group --json":   {"group"},
-		"help --json group l": nil,
+		"help units":            {"units"},
+		"help group":            {"group"},
+		"help group run":        {"group", "run"},
+		"help --json crap":      {"crap"},
+		"--json help crap":      {"crap"},
+		"help version":          {"version"},
+		"help group --json":     {"group"},
+		"help nest":             {"nest"},
+		"help nest inner":       {"nest", "inner"},
+		"help nest inner check": {"nest", "inner", "check"},
+		"help --json group l":   nil,
 	} {
 		r := Dispatch(app, strings.Fields(args))
 		if want == nil {
@@ -91,14 +99,18 @@ func TestDispatchReadsHelpsTopics(t *testing.T) {
 			t.Errorf("%s: %+v, want the help of %q", args, r, want)
 		}
 	}
-	for args, extra := range map[string]string{"help units extra": "extra", "help group run more": "more"} {
+	for args, extra := range map[string]string{"help units extra": "extra", "help group run more": "more", "help nest inner check more": "more"} {
 		r := Dispatch(app, strings.Fields(args))
 		if r.Problem == nil || r.Problem.Rule != "args.unexpected" || r.Problem.Subject("argument") != extra ||
 			r.Problem.Message != `help takes one command, and was given "`+extra+`" too` {
 			t.Errorf("%s: %+v, want args.unexpected naming %q", args, r.Problem, extra)
 		}
 	}
-	r := Dispatch(app, strings.Fields("--json help group rn"))
+	r := Dispatch(app, strings.Fields("help nest inner chek"))
+	if r.Problem == nil || r.Problem.Rule != "command.unknown" || !strings.Contains(r.Problem.Fix, "The subcommands of nest inner are check") {
+		t.Errorf("help nest inner chek: %+v, want the subcommands of the inner group", r.Problem)
+	}
+	r = Dispatch(app, strings.Fields("--json help group rn"))
 	if r.Problem == nil || !r.JSON || r.Problem.Fix != "Did you mean 'group run'? The subcommands of group are run and list. Run 'itos-cc group --help' for them." {
 		t.Errorf("help group rn: %+v, want the subcommand meant, as the object", r.Problem)
 	}
@@ -145,6 +157,7 @@ func TestUsageListsEveryCommandSorted(t *testing.T) {
 		"  crap            score it\n" +
 		"  group run       run it\n" +
 		"  group list      list it\n" +
+		"  nest inner check check it\n" +
 		"  units           list the units\n" +
 		"  version         print the version\n\n"
 	if !strings.HasPrefix(usage, want) {

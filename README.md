@@ -1335,6 +1335,44 @@ fingerprints. Each file gets one action: `LEAVE_ALONE`, `AUTO_TABLE_DRIVE`,
 recommendations with line ranges. Every run is compared with the previous
 snapshot, so rerunning after a refactor says whether it helped.
 
+### tests
+
+`itos-cc tests` decides which tests a project's CI runs, so no project keeps
+a planner script of its own. It is language-neutral: tests are Gherkin
+scenarios, the `.feature` files under `features/` and their `@ID-...` tags,
+and the smoke file, a commit's trailers and an issue's Done when lines all
+name those IDs. What differs by language, how its unit tests are named and
+found, is one adapter each; the Go adapter, which reads `_test.go` files with
+Go's parser and never runs `go`, is the first, picked when `go.mod` is at the
+project root. Its settings are flags: `--features DIR` (default `features`)
+and `--smoke FILE` (default `smoke.yaml` in the feature folder).
+
+`itos-cc tests smoke check` holds the smoke file complete, live and current.
+The smoke set is one live scenario of each feature file, which a push's CI
+runs in place of every one, and it is a YAML list with an entry for each
+feature file, naming the file from the feature folder, its scenarios by ID
+with why each is the one, and `more` saying why when it lists more than one,
+or for each language package with a unit test, a `./` path in Go, its tests
+by name with why:
+
+```yaml
+- file: cart.feature
+  scenarios:
+    - id: "@ID-CART-01"
+      why: adding an item, the cart's central path
+- package: ./internal/billing
+  tests:
+    - name: TestInvoiceTotal
+      why: the sum every invoice rests on
+```
+
+It fails, naming each problem at once, when a feature file with a live
+scenario (an ID tag, not `@wip`) has no entry, an ID is no scenario of its
+file or not live, an entry lists several scenarios and says no `more`, or a
+file, package or test an entry names is gone. A project with no feature file
+needs an entry for every package with a unit test. `--json` prints the counts
+and the problems.
+
 ## The architecture viewer
 
 `itos-cc serve` watches one or more repositories and publishes their
@@ -1435,6 +1473,7 @@ describes each package and the import rules `.golangci.yml` holds them to.
 | `cmd/itos-cc` | The command line: `main`, the one kong model of every command, and the wiring of each slice to the adapters, which `tools/bin/assemble` writes into `commands_gen.go` from each slice's declaration |
 | `internal/cli` | The UI every command shares: reading the command line, help, problems and exit codes |
 | `internal/slices/units`, `internal/slices/dry`, `internal/slices/scrap`, `internal/slices/crap`, `internal/slices/version`, `internal/slices/mutation`, `internal/slices/graph` | The commands' slices, each under `internal/slices` (T-86), a slice's own domain in its `domain` subpackage (`internal/slices/dry/domain`, which finds duplicates, `internal/slices/scrap/domain`, which measures test code's structure, and `internal/slices/crap/domain`, which scores functions by CRAP, and `internal/slices/mutation/domain`, which owns mutation sites, results and their judgment); `internal/slices/graph` builds the architecture graph, its dependencies resolved by `internal/imports`, reaching mutation's judgment through a port of its own (T-208); `serve` alone stays on its legacy handler in `cmd/itos-cc` |
+| `internal/slices/tests`, with `domain`, `adapters/files` and `adapters/golang` | The tests group's slice: its own language-neutral domain (feature files, the smoke file and its check, the `Files` and `Language` ports), the disk adapter of `Files` and the Go adapter of `Language` |
 | `internal/selection`, `internal/lang`, `internal/snapshot`, `internal/coverage` | The shared domains, each reaching outside only through its ports |
 | `internal/workdir`, `internal/metricsdir`, `internal/coveragetools` | The adapters implementing those ports, `internal/metricsdir` holding the library of the snapshot files beside its `Store` |
 | `internal/slices/mutation/adapters/testtools`, `internal/slices/mutation/adapters/testinputs`, `internal/slices/mutation/adapters/worktrees`, `internal/slices/mutation/adapters/githistory`, `internal/slices/mutation/adapters/importgraph`, `internal/slices/mutation/adapters/freshenv`, `internal/slices/mutation/adapters/snapshots`, `internal/slices/mutation/adapters/exceptions`, `internal/slices/mutation/adapters/sources`, `internal/slices/mutation/adapters/settings` | A slice's own adapters, each under `internal/slices/<command>/adapters/<name>` with a rule of its own: the mutation slice's tools, its inputs' fingerprints, its workers, its committed history, its import reach over `internal/imports`, its counted fresh environments, its snapshot codec, its itos-cc.yaml exceptions writer, its source edits, and its settings, reading `itos-cc.yaml` for every command |

@@ -1,0 +1,111 @@
+// Package golang is the Go adapter of the tests slice's Language port: it
+// finds a Go project's unit tests by parsing its _test.go files, never by
+// running go. A project is Go's when its root holds a go.mod.
+package golang
+
+import (
+	"context"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"path"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/donvargax/itos-cc/internal/slices/tests/domain"
+)
+
+// Language is Go, over the project's files.
+type Language struct{}
+
+var _ domain.Language = Language{}
+
+// Name is Go's.
+func (Language) Name() string { return "Go" }
+
+// Packages are the packages of the module at the root whose _test.go files
+// hold a Test function, each named as a ./ path from the root, "." for the
+// root's. A folder with a go.mod of its own is another module, left out, as
+// are the folders List leaves out.
+func (Language) Packages(ctx context.Context, files domain.Files) ([]domain.Package, bool, error) {
+	if _, found, err := files.Read(ctx, "go.mod"); err != nil || !found {
+		return nil, false, err
+	}
+	names, err := files.List(ctx, "")
+	if err != nil {
+		return nil, true, err
+	}
+	var modules []string
+	for _, name := range names {
+		if path.Base(name) == "go.mod" && name != "go.mod" {
+			modules = append(modules, path.Dir(name)+"/")
+		}
+	}
+	tests := map[string][]string{}
+	for _, name := range names {
+		if !strings.HasSuffix(name, "_test.go") || slices.ContainsFunc(modules, func(m string) bool { return strings.HasPrefix(name, m) }) {
+			continue
+		}
+		text, found, err := files.Read(ctx, name)
+		if err != nil {
+			return nil, true, err
+		}
+		if !found {
+			continue
+		}
+		dir := path.Dir(name)
+		pkg := "."
+		if dir != "." {
+			pkg = "./" + dir
+		}
+		tests[pkg] = append(tests[pkg], testsIn(name, text)...)
+	}
+	var packages []domain.Package
+	for pkg, found := range tests {
+		slices.Sort(found)
+		packages = append(packages, domain.Package{Name: pkg, Tests: slices.Compact(found)})
+	}
+	slices.SortFunc(packages, func(a, b domain.Package) int { return strings.Compare(a.Name, b.Name) })
+	return packages, true, nil
+}
+
+// testsIn are the Test functions of a _test.go file's text: top-level
+// functions named Test and a name that does not begin with a lowercase
+// letter, taking one *testing.T. A file that does not parse yields the
+// functions the parser read before the error.
+func testsIn(name string, text []byte) []string {
+	file, _ := parser.ParseFile(token.NewFileSet(), name, text, parser.SkipObjectResolution)
+	if file == nil {
+		return nil
+	}
+	var tests []string
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if ok && fn.Recv == nil && isTest(fn) {
+			tests = append(tests, fn.Name.Name)
+		}
+	}
+	return tests
+}
+
+func isTest(fn *ast.FuncDecl) bool {
+	rest, ok := strings.CutPrefix(fn.Name.Name, "Test")
+	if !ok {
+		return false
+	}
+	if r, _ := utf8.DecodeRuneInString(rest); rest != "" && unicode.IsLower(r) {
+		return false
+	}
+	params := fn.Type.Params.List
+	if len(params) != 1 || len(params[0].Names) > 1 {
+		return false
+	}
+	star, ok := params[0].Type.(*ast.StarExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := star.X.(*ast.SelectorExpr)
+	return ok && sel.Sel.Name == "T"
+}

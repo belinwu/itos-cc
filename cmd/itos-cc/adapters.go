@@ -29,6 +29,9 @@ import (
 	"github.com/donvargax/itos-cc/internal/slices/mutation/adapters/testtools"
 	"github.com/donvargax/itos-cc/internal/slices/mutation/adapters/worktrees"
 	mutation "github.com/donvargax/itos-cc/internal/slices/mutation/domain"
+	"github.com/donvargax/itos-cc/internal/slices/tests/adapters/files"
+	"github.com/donvargax/itos-cc/internal/slices/tests/adapters/golang"
+	testsdomain "github.com/donvargax/itos-cc/internal/slices/tests/domain"
 	snapport "github.com/donvargax/itos-cc/internal/snapshot/port"
 	"github.com/donvargax/itos-cc/internal/version"
 	"github.com/donvargax/itos-cc/internal/workdir"
@@ -94,7 +97,19 @@ type adapters struct {
 	// Origin is the URL of the git remote origin of the repository holding
 	// a folder, "" for none, which graph names the repository by.
 	Origin func(ctx context.Context, dir string) string
+	// Files is the tests command's port, the project's folder, and
+	// Languages the adapters that find each language's unit tests.
+	Files     testsdomain.Files
+	Languages []testsdomain.Language
 }
+
+// TestsFiles is the tests domain's port to the project's folder, a slice's
+// Ports method.
+func (a adapters) TestsFiles() testsdomain.Files { return a.Files }
+
+// TestsLanguages are the languages whose unit tests the tests command
+// reads, a slice's Ports method.
+func (a adapters) TestsLanguages() []testsdomain.Language { return a.Languages }
 
 // SelectionTree is the selection port's tree, a slice's Ports method.
 func (a adapters) SelectionTree() selport.Tree { return a.Tree }
@@ -254,7 +269,8 @@ func diskAdapters(log io.Writer, hold func() (release func())) adapters {
 	}, Fresh: fresh, FreshWorkers: worktrees.Workers{Platform: runtime.GOOS, Owner: owner, Prepare: freshenv.CommandEnvironment}, Exceptions: func(root string) mutation.Exceptions { return exceptions.Exceptions{RootDir: root} }, SourceStatus: sources.SourceEdits{}, SnapshotReader: snapshots.Mutations{Store: metricsdir.Store{}}, Catalog: snapshots.Mutations{Store: metricsdir.Store{}}, Presence: sources.SourceEdits{}, Snapshots: snapshots.Mutations{Store: metricsdir.Store{}}, SourceEdits: sources.SourceEdits{}, TestLister: testtools.Lister{Platform: runtime.GOOS, Log: log}, History: githistory.History{Dir: dir}, Toolchain: testtools.Toolchain{Dir: dir, Env: project.InheritedEnv()}, Fingerprints: testinputs.Fingerprints{Runtime: testinputs.CurrentRuntime()}, Reach: importgraph.Reach{}, Workers: worktrees.Workers{Platform: runtime.GOOS, Hold: hold, Dir: dir, Settings: reader}, Dir: dir, Tree: workdir.Tree{}, Surroundings: workdir.Surroundings{}, Store: metricsdir.Store{},
 		Past:     pastCommits(dir, workdir.Git{Dir: dir}, workdir.Disk{}),
 		Coverage: measurer, MutationCoverage: measurer, CoverageCache: snapshots.CoverageCache{Store: metricsdir.Store{}}, Selection: reader,
-		Repository: countedRoot, PhysicalDir: physicalDir, Platform: countedPlatform, Origin: project.OriginAt}
+		Repository: countedRoot, PhysicalDir: physicalDir, Platform: countedPlatform, Origin: project.OriginAt,
+		Files: files.Disk{}, Languages: []testsdomain.Language{golang.Language{}}}
 }
 
 // pastCommits are the commits --at opens: those of the repository holding

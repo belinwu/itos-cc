@@ -144,11 +144,19 @@ output of the commands it runs passes as it is.
 | `at.bad-rev`                 | 80   | dry, scrap, units | `rev`                                                      |
 | `at.no-git`                  | 82   | dry, scrap, units | none                                                       |
 | `at.unsupported`             | 80   | crap, mutation run, mutation list, mutation check, mutation sample | none                      |
-| `command.unknown`            | 81   | itos-cc, mutation | `command`                                                |
-| `command.missing`            | 80   | itos-cc --json, mutation --json | none                                       |
+| `command.unknown`            | 81   | itos-cc, mutation, tests, tests smoke | `command`                                                |
+| `command.missing`            | 80   | itos-cc --json, mutation --json, tests --json, tests smoke --json | none                                       |
 | `args.unexpected`            | 80   | version, graph, help, mutation except, mutation run --site, mutation show | `argument` |
 | `args.missing`               | 80   | mutation except, mutation show | none                                        |
 | `args.invalid`               | 80   | mutation except, mutation show | `argument`                                  |
+| `smoke.unlisted`             | 1    | tests smoke check | `file` (a feature file from the feature folder, or a package) |
+| `smoke.no-file`              | 1    | tests smoke check | `file` |
+| `smoke.no-scenario`          | 1    | tests smoke check | `file`, `id` |
+| `smoke.not-live`             | 1    | tests smoke check | `file`, `id` |
+| `smoke.more-missing`         | 1    | tests smoke check | `file` |
+| `smoke.no-package`           | 1    | tests smoke check | `file` (the package) |
+| `smoke.no-test`              | 1    | tests smoke check | `file` (the package), `id` (the test) |
+| `smoke.invalid`              | 80   | tests smoke check | `file` |
 | `config.invalid`             | 80   | crap, dry, units, mutation run, mutation list, mutation check, mutation sample, mutation except, mutation show | `file`, and `key` for an `exclude` or `mutation.copy` glob (`exclude[1]`, `mutation.copy[0]`) |
 | `exception.no-survivor`      | 80   | mutation except | `file`, `line`, `column`                                   |
 | `exception.excluded`         | 80   | mutation except | `file`                                                     |
@@ -922,7 +930,7 @@ verdict and no exit code changes for it.
 | ---- | ----- | ------- |
 | 1 | Short lowercase program name | Follows. |
 | 2 | Lowercase subcommands with dashes | Follows. |
-| 3, 4 | Groups are singular nouns, actions imperative verbs | Follows. One group, `mutation`, a singular noun whose actions are verbs: `mutation run`, `mutation list`, `mutation check`, `mutation sample`, `mutation except`, `mutation show`. Every other command is named for what it measures (`crap`, `dry`, `scrap`, `units`), writes (`graph`) or does (`serve`). |
+| 3, 4 | Groups are singular nouns, actions imperative verbs | Follows. One group, `mutation`, a singular noun whose actions are verbs: `mutation run`, `mutation list`, `mutation check`, `mutation sample`, `mutation except`, `mutation show`. `tests` is the second group, a plural noun for what it decides about, and holds a group of its own, `tests smoke`, whose action is `check` (`tests smoke check`); a group may hold a group, and each admits the words before its own subcommand as `mutation` does. Every other command is named for what it measures (`crap`, `dry`, `scrap`, `units`), writes (`graph`) or does (`serve`). |
 | 5 | No two commands with similar names | Does not follow: `crap` and `scrap`. |
 | 6 | No everyday verb that points at another command | Follows. |
 | 7, 8 | No implicit default subcommand, no abbreviations | Follows: `itos-cc` alone and `itos-cc mutation` alone print help; an unknown command names the one meant. |
@@ -930,7 +938,7 @@ verdict and no exit code changes for it.
 | 10 | Help gives the `--json` shape and exit codes | Follows, with each command's problem rules. |
 | 11 | `--version` and `version` print `itos-cc <version>` first | Follows: the version has no leading v, so a release's and a `go install`'s of one version say it alike (#19). |
 | 12 | Unknown command exits 2 and names a guess | Follows with decision 36's 81, for a group's subcommands too: `mutation nosuch` exits 81 and names `run`, `list`, `check`, `sample`, `except`, and `show`. |
-| 13 | A group with no subcommand names them | Follows: `itos-cc mutation` prints the group's help, naming `run`, `list`, `check`, `sample`, `except`, and `show`, on stdout with exit 0, as `itos-cc` alone does; with `--json` it is `command.missing`, exit 80. |
+| 13 | A group with no subcommand names them | Follows: `itos-cc mutation` prints the group's help, naming `run`, `list`, `check`, `sample`, `except`, and `show`, on stdout with exit 0, as `itos-cc` alone does; with `--json` it is `command.missing`, exit 80. So are `itos-cc tests` and `itos-cc tests smoke`, naming `smoke` and `check`. |
 | 14 | Help ends with examples and the issues address | Follows. |
 | 15, 16 | Long flags, `-h` the only short one; standard names | Follows. |
 | 17 | A flag means the same in every command | Does not follow: `--threshold`. |

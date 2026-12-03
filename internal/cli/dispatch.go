@@ -105,20 +105,41 @@ func helpRoute(app *kong.Application, args []string, asJSON bool) Route {
 		r.Problem = UnknownCommand(app.Node, topics[0])
 		return r
 	}
-	most := 1
-	if len(node.Children) > 0 {
-		most = 2
+	// A group takes one of its subcommands after it, and that subcommand, if
+	// it is a group, one of its own; a word past the command so named is one
+	// help does not take.
+	at, used := node, 1
+	for len(at.Children) > 0 && used < len(topics) {
+		next := command(at, topics[used])
+		if next == nil {
+			r.Problem = UnknownCommand(at, topics[used])
+			return r
+		}
+		at = next
+		used++
 	}
-	switch {
-	case len(topics) > most:
-		r.Problem = NewProblem(CodeUsage, "args.unexpected", fmt.Sprintf("help takes one command, and was given %q too", topics[most]),
-			fmt.Sprintf("Run '%[1]s help <command>', or '%[1]s help <group> <command>'.", app.Name)).With("argument", topics[most])
-	case len(topics) == 2 && command(node, topics[1]) == nil:
-		r.Problem = UnknownCommand(node, topics[1])
-	default:
-		r.Help = topics
+	if used < len(topics) {
+		r.Problem = NewProblem(CodeUsage, "args.unexpected", fmt.Sprintf("help takes one command, and was given %q too", topics[used]),
+			fmt.Sprintf("Run '%[1]s help <command>', or '%[1]s help <group> <command>'.", app.Name)).With("argument", topics[used])
+		return r
 	}
+	r.Help = topics
 	return r
+}
+
+// commandLines are the lines of the top-level help for node: its name and
+// help for a command that has no subcommands, else each subcommand's, a
+// subcommand that is a group giving its own, under the words before it.
+func commandLines(node *kong.Node, before string) [][2]string {
+	name := strings.TrimSpace(before + " " + node.Name)
+	if len(node.Children) == 0 {
+		return [][2]string{{name, node.Help}}
+	}
+	var lines [][2]string
+	for _, sub := range node.Children {
+		lines = append(lines, commandLines(sub, name)...)
+	}
+	return lines
 }
 
 // Usage is the top-level help of app, kong's model of every command: each
@@ -131,17 +152,14 @@ func Usage(app *kong.Application) string {
 	fmt.Fprintf(&b, "usage: %s <command> [options] [path ...]\n\nCommands:\n", program)
 	nodes := slices.Clone(app.Children)
 	slices.SortStableFunc(nodes, func(a, b *kong.Node) int { return strings.Compare(a.Name, b.Name) })
+	var lines [][2]string
 	for _, node := range nodes {
-		if node.Type != kong.CommandNode || node.Hidden {
-			continue
+		if node.Type == kong.CommandNode && !node.Hidden {
+			lines = append(lines, commandLines(node, "")...)
 		}
-		if len(node.Children) == 0 {
-			fmt.Fprintf(&b, "  %-15s %s\n", node.Name, node.Help)
-			continue
-		}
-		for _, sub := range node.Children {
-			fmt.Fprintf(&b, "  %-15s %s\n", node.Name+" "+sub.Name, sub.Help)
-		}
+	}
+	for _, l := range lines {
+		fmt.Fprintf(&b, "  %-15s %s\n", l[0], l[1])
 	}
 	fmt.Fprintf(&b, `
 Paths are files, directories, or fragments of a path under the working

@@ -80,6 +80,17 @@ func byName(k *kong.Kong) error {
 	return nil
 }
 
+// nodeNamed is the subcommand of node named name, which GroupLine found it
+// has.
+func nodeNamed(node *kong.Node, name string) *kong.Node {
+	for _, child := range node.Children {
+		if child.Name == name {
+			return child
+		}
+	}
+	return node
+}
+
 // commandNodes are the commands of parser's model, by name.
 func commandNodes(parser *kong.Kong) map[string]*kong.Node {
 	all := map[string]*kong.Node{}
@@ -121,16 +132,24 @@ func dispatch(ctx context.Context, parser *kong.Kong, ui *cli.UI, a adapters, ar
 	line := cli.Read(args)
 	topics := []string{args[0]}
 	if group := commandNodes(parser)[args[0]]; group != nil && len(group.Children) > 0 {
-		admitted, help, problem := cli.GroupLine(group, args[1:])
-		if problem != nil {
-			return ui.Emit(line.JSON, nil, []*cli.Problem{problem})
+		// A group's subcommand may be a group too, as tests' smoke is: each
+		// admits the words before its own subcommand, which are dropped
+		// from the line, and the topics grow by the subcommand it names.
+		rest := args[1:]
+		for node := group; len(node.Children) > 0; {
+			admitted, help, problem := cli.GroupLine(node, rest)
+			if problem != nil {
+				return ui.Emit(line.JSON, nil, []*cli.Problem{problem})
+			}
+			if help {
+				return modelHelp(parser, ui, topics...)
+			}
+			topics = append(topics, admitted[1])
+			rest = admitted[2:]
+			node = nodeNamed(node, admitted[1])
 		}
-		if help {
-			return modelHelp(parser, ui, args[0])
-		}
-		args = admitted
+		args = append(slices.Clone(topics), rest...)
 		line = cli.Read(args)
-		topics = append(topics, args[1])
 	}
 	if line.Help {
 		return modelHelp(parser, ui, topics...)

@@ -26,6 +26,9 @@ import (
 	"github.com/donvargax/itos-cc/internal/slices/mutation/adapters/snapshots"
 	mutation "github.com/donvargax/itos-cc/internal/slices/mutation/domain"
 	mutantstest "github.com/donvargax/itos-cc/internal/slices/mutation/domain/porttest"
+	"github.com/donvargax/itos-cc/internal/slices/tests/adapters/golang"
+	testsdomain "github.com/donvargax/itos-cc/internal/slices/tests/domain"
+	testsporttest "github.com/donvargax/itos-cc/internal/slices/tests/domain/porttest"
 	snapport "github.com/donvargax/itos-cc/internal/snapshot/port"
 	snapporttest "github.com/donvargax/itos-cc/internal/snapshot/port/porttest"
 )
@@ -568,6 +571,7 @@ func (m *memory) inProcessAdapters(r features.Run, stderr io.Writer) (adapters, 
 		Selection: settings.Reader{Source: file},
 		Fresh:     c.Fresh, FreshWorkers: c.FreshWorkers, Repository: c.Repository, PhysicalDir: c.PhysicalDir, Platform: c.Platform,
 		Origin: m.origin,
+		Files:  testsporttest.Files(m.under(dir)), Languages: []testsdomain.Language{golang.Language{}},
 	}
 	finish := func() error {
 		// What the run removed from the store is gone from the memory too,

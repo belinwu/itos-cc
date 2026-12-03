@@ -10,7 +10,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
   the language's packages; tests smoke check holds it complete, live and free
   of what no longer exists.
 
-  @slice-85 @wip
+  @ID-TESTS-01 @slice-85
   Scenario: A complete smoke file passes
     Given "features/cart.feature" holds:
       """
@@ -35,7 +35,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     Then it exits with code 0
     And its standard output says "smoke file complete: 1 feature file, 1 scenario, 0 unit tests"
 
-  @slice-85 @wip
+  @ID-TESTS-02 @slice-85
   Scenario: A feature file with a live scenario and no entry fails
     Given "features/cart.feature" holds:
       """
@@ -65,7 +65,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And the problem is "smoke.unlisted", with file "pay.feature"
     And its error output says "pay.feature has live scenarios and no entry in the smoke file"
 
-  @slice-85 @wip
+  @ID-TESTS-03 @slice-85
   Scenario: A feature file with only @wip scenarios needs no entry
     Given "features/later.feature" holds:
       """
@@ -82,7 +82,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     When I run "itos-cc tests smoke check"
     Then it exits with code 0
 
-  @slice-85 @wip
+  @ID-TESTS-04 @slice-85
   Scenario: An ID that is no scenario of its file is stale
     Given "features/cart.feature" holds:
       """
@@ -104,7 +104,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And the problem is "smoke.no-scenario", with file "cart.feature"
     And its error output says "@ID-CART-07 is no scenario of cart.feature"
 
-  @slice-85 @wip
+  @ID-TESTS-05 @slice-85
   Scenario: An ID that is not live is stale
     Given "features/cart.feature" holds:
       """
@@ -130,7 +130,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And the problem is "smoke.not-live", with file "cart.feature"
     And its error output says "@ID-CART-02 of cart.feature is not live"
 
-  @slice-85 @wip
+  @ID-TESTS-06 @slice-85
   Scenario: An entry whose feature file is gone is stale
     Given "features/smoke.yaml" holds:
       """
@@ -144,7 +144,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And the problem is "smoke.no-file", with file "gone.feature"
     And its error output says "gone.feature is no feature file"
 
-  @slice-85 @wip
+  @ID-TESTS-07 @slice-85
   Scenario: An entry listing more than one scenario says why
     Given "features/cart.feature" holds:
       """
@@ -172,7 +172,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And the problem is "smoke.more-missing", with file "cart.feature"
     And its error output says "cart.feature lists more than one scenario and says no why in more"
 
-  @slice-85 @wip
+  @ID-TESTS-08 @slice-85
   Scenario: An entry that says why it lists more than one passes
     Given "features/cart.feature" holds:
       """
@@ -200,7 +200,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     Then it exits with code 0
     And its standard output says "smoke file complete: 1 feature file, 2 scenarios, 0 unit tests"
 
-  @slice-85 @wip
+  @ID-TESTS-09 @slice-85
   Scenario: A Go project with no feature file needs every package with a test in the smoke file
     Given "go.mod" holds:
       """
@@ -238,7 +238,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And the problem is "smoke.unlisted", with file "./pay"
     And its error output says "./pay has a Test function and no entry in the smoke file"
 
-  @slice-85 @wip
+  @ID-TESTS-10 @slice-85
   Scenario: A Go package and tests that exist are complete
     Given "go.mod" holds:
       """
@@ -265,7 +265,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     Then it exits with code 0
     And its standard output says "smoke file complete: 0 feature files, 0 scenarios, 1 unit test"
 
-  @slice-85 @wip
+  @ID-TESTS-11 @slice-85
   Scenario: A unit entry whose package or test is gone is stale
     Given "go.mod" holds:
       """
@@ -299,7 +299,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its error output says "TestRemove is no test of ./cart"
     And its error output says "./pay has no Go tests"
 
-  @slice-85 @wip
+  @ID-TESTS-12 @slice-85
   Scenario: With feature files, the Go packages need no entry
     Given "go.mod" holds:
       """
@@ -333,7 +333,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     When I run "itos-cc tests smoke check"
     Then it exits with code 0
 
-  @slice-85 @wip
+  @ID-TESTS-13 @slice-85
   Scenario: The feature folder and the smoke file can be named
     Given "specs/cart.feature" holds:
       """
@@ -354,7 +354,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     Then it exits with code 0
     And its standard output says "smoke file complete: 1 feature file, 1 scenario, 0 unit tests"
 
-  @slice-85 @wip
+  @ID-TESTS-14 @slice-85
   Scenario: A missing smoke file is an empty one
     Given "features/cart.feature" holds:
       """
@@ -368,7 +368,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     Then it exits with code 1
     And the problem is "smoke.unlisted", with file "cart.feature"
 
-  @slice-85 @wip
+  @ID-TESTS-15 @slice-85
   Scenario: Every problem is reported at once, in the object --json prints
     Given "features/cart.feature" holds:
       """
@@ -401,7 +401,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
       | smoke.unlisted | 1    |
       | smoke.no-file  | 1    |
 
-  @slice-85 @wip
+  @ID-TESTS-16 @slice-85
   Scenario: The help of tests smoke check is its own, however it is asked for
     When I run "itos-cc help tests smoke check"
     Then it exits with code 0
@@ -413,7 +413,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     Then it exits with code 0
     And its standard output says "usage: itos-cc tests smoke check [options]"
 
-  @slice-85 @wip
+  @ID-TESTS-17 @slice-85
   Scenario: The tests group and its smoke group name their subcommands
     When I run "itos-cc tests smoke --json"
     Then it exits with code 80
