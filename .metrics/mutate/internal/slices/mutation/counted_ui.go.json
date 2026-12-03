@@ -202,7 +202,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -268,7 +269,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -350,7 +352,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -431,7 +434,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -535,7 +539,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -693,7 +698,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -755,7 +761,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -817,7 +824,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -879,7 +887,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -941,7 +950,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -1000,7 +1010,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         }
       ]
@@ -1136,7 +1147,8 @@
             "ID-MUT-426",
             "ID-MUT-433",
             "ID-MUT-434",
-            "ID-MUT-436"
+            "ID-MUT-436",
+            "ID-MUT-438"
           ]
         },
         {
@@ -1307,7 +1319,8 @@
             "ID-MUT-386",
             "ID-MUT-426",
             "ID-MUT-433",
-            "ID-MUT-434"
+            "ID-MUT-434",
+            "ID-MUT-438"
           ]
         },
         {
@@ -1567,13 +1580,13 @@
     {
       "namespace": "github.com/donvargax/itos-cc/internal/slices/mutation.Presentation",
       "name": "reportCounted",
-      "hash": "64a82b642daaa8f1",
+      "hash": "09bf4b9fc7e1b540",
       "start_line": 386,
-      "end_line": 425,
+      "end_line": 429,
       "killed": 4,
-      "survived": 15,
+      "survived": 16,
       "uncovered": 6,
-      "sites": 25,
+      "sites": 26,
       "mutants": [
         {
           "line": 391,
@@ -1592,57 +1605,72 @@
           "outcome": "survived"
         },
         {
-          "line": 397,
+          "line": 394,
+          "column": 20,
+          "offset": 372,
+          "original": "&&",
+          "replacement": "||",
+          "outcome": "survived",
+          "scope": "listed",
+          "tests": [
+            "ID-MUT-351",
+            "ID-MUT-399",
+            "ID-MUT-364",
+            "ID-MUT-438"
+          ]
+        },
+        {
+          "line": 401,
           "column": 19,
-          "offset": 660,
+          "offset": 912,
           "original": "==",
           "replacement": "!=",
           "outcome": "survived"
         },
         {
-          "line": 397,
+          "line": 401,
           "column": 31,
-          "offset": 672,
+          "offset": 924,
           "original": "&&",
           "replacement": "||",
           "outcome": "survived"
         },
         {
-          "line": 397,
+          "line": 401,
           "column": 47,
-          "offset": 688,
+          "offset": 940,
           "original": "==",
           "replacement": "!=",
           "outcome": "survived"
         },
         {
-          "line": 397,
+          "line": 401,
           "column": 67,
-          "offset": 708,
+          "offset": 960,
           "original": "&&",
           "replacement": "||",
           "outcome": "survived"
         },
         {
-          "line": 397,
+          "line": 401,
           "column": 84,
-          "offset": 725,
+          "offset": 977,
           "original": "==",
           "replacement": "!=",
           "outcome": "survived"
         },
         {
-          "line": 400,
+          "line": 404,
           "column": 81,
-          "offset": 812,
+          "offset": 1064,
           "original": "+",
           "replacement": "-",
           "outcome": "killed"
         },
         {
-          "line": 402,
+          "line": 406,
           "column": 20,
-          "offset": 1054,
+          "offset": 1306,
           "original": "&&",
           "replacement": "||",
           "outcome": "killed",
@@ -1662,129 +1690,129 @@
           ]
         },
         {
-          "line": 408,
+          "line": 412,
           "column": 19,
-          "offset": 1343,
+          "offset": 1595,
           "original": "==",
           "replacement": "!=",
           "outcome": "survived"
         },
         {
-          "line": 408,
+          "line": 412,
           "column": 34,
-          "offset": 1358,
+          "offset": 1610,
           "original": "&&",
           "replacement": "||",
           "outcome": "survived"
         },
         {
-          "line": 411,
+          "line": 415,
           "column": 19,
-          "offset": 1578,
+          "offset": 1830,
           "original": "==",
           "replacement": "!=",
           "outcome": "survived"
         },
         {
-          "line": 411,
+          "line": 415,
           "column": 32,
-          "offset": 1591,
+          "offset": 1843,
           "original": "&&",
           "replacement": "||",
           "outcome": "survived"
         },
         {
-          "line": 411,
+          "line": 415,
           "column": 50,
-          "offset": 1609,
+          "offset": 1861,
           "original": "!=",
           "replacement": "==",
           "outcome": "survived"
         },
         {
-          "line": 413,
+          "line": 417,
           "column": 19,
-          "offset": 1737,
+          "offset": 1989,
           "original": "==",
           "replacement": "!=",
           "outcome": "uncovered"
         },
         {
-          "line": 413,
+          "line": 417,
           "column": 34,
-          "offset": 1752,
+          "offset": 2004,
           "original": "||",
           "replacement": "&&",
           "outcome": "uncovered"
         },
         {
-          "line": 413,
+          "line": 417,
           "column": 49,
-          "offset": 1767,
+          "offset": 2019,
           "original": "==",
           "replacement": "!=",
           "outcome": "uncovered"
         },
         {
-          "line": 413,
+          "line": 417,
           "column": 66,
-          "offset": 1784,
+          "offset": 2036,
           "original": "&&",
           "replacement": "||",
           "outcome": "uncovered"
         },
         {
-          "line": 416,
+          "line": 420,
           "column": 19,
-          "offset": 1819,
+          "offset": 2071,
           "original": "==",
           "replacement": "!=",
           "outcome": "survived"
         },
         {
-          "line": 416,
+          "line": 420,
           "column": 31,
-          "offset": 1831,
+          "offset": 2083,
           "original": "||",
           "replacement": "&&",
           "outcome": "killed"
         },
         {
-          "line": 416,
+          "line": 420,
           "column": 45,
-          "offset": 1845,
+          "offset": 2097,
           "original": "==",
           "replacement": "!=",
           "outcome": "survived"
         },
         {
-          "line": 416,
+          "line": 420,
           "column": 62,
-          "offset": 1862,
+          "offset": 2114,
           "original": "||",
           "replacement": "&&",
           "outcome": "killed"
         },
         {
-          "line": 416,
+          "line": 420,
           "column": 76,
-          "offset": 1876,
+          "offset": 2128,
           "original": "==",
           "replacement": "!=",
           "outcome": "survived"
         },
         {
-          "line": 418,
+          "line": 422,
           "column": 14,
-          "offset": 1928,
+          "offset": 2180,
           "original": "==",
           "replacement": "!=",
           "outcome": "uncovered"
         },
         {
-          "line": 421,
+          "line": 425,
           "column": 83,
-          "offset": 2059,
+          "offset": 2311,
           "original": "+",
           "replacement": "-",
           "outcome": "uncovered"
@@ -1795,8 +1823,8 @@
       "namespace": "github.com/donvargax/itos-cc/internal/slices/mutation",
       "name": "countedMutantProblem",
       "hash": "83951d9891d8b3e1",
-      "start_line": 427,
-      "end_line": 432,
+      "start_line": 431,
+      "end_line": 436,
       "killed": 0,
       "survived": 0,
       "uncovered": 0,
@@ -1807,15 +1835,15 @@
       "namespace": "github.com/donvargax/itos-cc/internal/slices/mutation.Presentation",
       "name": "countedStrictGo",
       "hash": "50316d6edbf57a4c",
-      "start_line": 439,
-      "end_line": 456,
+      "start_line": 443,
+      "end_line": 460,
       "killed": 10,
       "survived": 1,
       "uncovered": 0,
       "sites": 11,
       "mutants": [
         {
-          "line": 441,
+          "line": 445,
           "column": 6,
           "offset": 154,
           "original": "!",
@@ -1831,7 +1859,7 @@
           ]
         },
         {
-          "line": 441,
+          "line": 445,
           "column": 43,
           "offset": 191,
           "original": "||",
@@ -1847,7 +1875,7 @@
           ]
         },
         {
-          "line": 441,
+          "line": 445,
           "column": 56,
           "offset": 204,
           "original": "&&",
@@ -1863,7 +1891,7 @@
           ]
         },
         {
-          "line": 441,
+          "line": 445,
           "column": 59,
           "offset": 207,
           "original": "!",
@@ -1879,7 +1907,7 @@
           ]
         },
         {
-          "line": 445,
+          "line": 449,
           "column": 15,
           "offset": 344,
           "original": "==",
@@ -1895,7 +1923,7 @@
           ]
         },
         {
-          "line": 445,
+          "line": 449,
           "column": 22,
           "offset": 351,
           "original": "||",
@@ -1911,7 +1939,7 @@
           ]
         },
         {
-          "line": 445,
+          "line": 449,
           "column": 25,
           "offset": 354,
           "original": "!",
@@ -1927,7 +1955,7 @@
           ]
         },
         {
-          "line": 451,
+          "line": 455,
           "column": 7,
           "offset": 618,
           "original": "!",
@@ -1943,7 +1971,7 @@
           ]
         },
         {
-          "line": 451,
+          "line": 455,
           "column": 22,
           "offset": 633,
           "original": "&&",
@@ -1959,7 +1987,7 @@
           ]
         },
         {
-          "line": 451,
+          "line": 455,
           "column": 26,
           "offset": 637,
           "original": "!",
@@ -1975,7 +2003,7 @@
           ]
         },
         {
-          "line": 451,
+          "line": 455,
           "column": 37,
           "offset": 648,
           "original": "||",
@@ -2048,11 +2076,12 @@
     "ID-MUT-426": "features/mutate.feature",
     "ID-MUT-433": "features/mutate.feature",
     "ID-MUT-434": "features/mutate.feature",
-    "ID-MUT-436": "features/mutate.feature"
+    "ID-MUT-436": "features/mutate.feature",
+    "ID-MUT-438": "features/mutate.feature"
   },
   "listed_files": {
     "features/cli.feature": "138fbac15d981d5fd3b6e7132a77ea20b3b7e9cfc5f44eaa961aa05a418570b3",
-    "features/mutate.feature": "91588d8db6e8992db9bb39432fd412fec324417c0203dd662413f4734410fe02"
+    "features/mutate.feature": "cd9f25b4da3f573f0e393b47341fc3ed3f1df8cc056e8f371a5111c24472f7be"
   },
   "support": {
     "cmd/itos-cc/run_fakes_test.go": "87b59ecdb93be64f2c6b95dacfb228f3165ff0001f7ab317cc5074df93df6883",
@@ -2159,7 +2188,7 @@
     "features/mutate_except_coverage.go": "271315c52f0e101f0f9d6365f32c5f5102b0d1f0444c54f7ddf4a697056b2e36",
     "features/mutate_except_extension.go": "5153f35d90f8c6a55414c8749f4f6f28998ccd6e120d284409f8031a201b4170",
     "features/mutate_except_fixture.go": "9c7676fc689ebbb661fcf94cac7e2325700e64ae744e274f5748da335d1ff41d",
-    "features/mutate_except_identity.go": "648d2fedc52c0301154c9b675b45ea732221e39fa9c91994864ecf2515025142",
+    "features/mutate_except_identity.go": "e4300b1eefb3bd0e77088f76eeb02b84f2451fb3d128a2fe7a507a6dece106da",
     "features/mutate_except_layout.go": "007307654a3531da0aab3f1fed388006c602ccd7595943974b7b25c09938ddee",
     "features/mutate_except_prune.go": "caff160d60808772503587206f677eaff387dd3427c1a05853c6ee223a7aae14",
     "features/mutate_except_quoting.go": "d30fa02bf942a53f9c078e3b576520501380da0f68d5f2f3f73a4ac736649892",
@@ -2217,6 +2246,7 @@
     "features/mutate_proof_summary.go": "baa4f37a4159a4c240d2594b5c83248fc8c2bd0869d4736f42074b1d585b1ba4",
     "features/mutate_raw_json.go": "f785499f801f7e3bbdccead4b8e10d5d74d031e7ff08a8dd510917b1ed50c67f",
     "features/mutate_report_only.go": "9c300eef06a9cc7a9bd6491b042e1141be4f131399b58fcc23f22febb215f9ab",
+    "features/mutate_report_only_flaky.go": "77da705deb7f19c83b1f7dc0f27867917d3e0df4bd87203e486fa14cccc8cccb",
     "features/mutate_result.go": "8b7f1fb72706a12bb8fcdeab413037d764089533a58df029f61cecdeb4b6f2cb",
     "features/mutate_result_fixture.go": "d7bf2beeda3d8c0749055e285406d91a0ff80c8b5c72a638bce079ff1c6cb5ac",
     "features/mutate_result_late.go": "eb706171cf7ac084ba7795549fc57a2913e732232672adbcedb48aa7c8a8c767",
@@ -2225,8 +2255,8 @@
     "features/mutate_running.go": "6475955d94ab6c3c8459ad8ef475b9702c8bdec880351257d9d8cb8e34283218",
     "features/mutate_same_name_run.go": "be830ac72efbc9a019921eabd8c2ba6f1e2c1bae53f39f1cf3b49801d9b07c15",
     "features/mutate_same_names.go": "e74131c6e81d3311628eb5bebc9c73407500c5b121b381a2bfb37923b0f909d1",
-    "features/mutate_sample.go": "2f994aed7c38646d98cdcfae4feb60de97f136070b9d9f8a47568868dc40d639",
-    "features/mutate_sample_fixture.go": "ca6908db55047b0a49f8f93e0e57addaf0cc6ce430184fd96da4dd9b397304fa",
+    "features/mutate_sample.go": "bfc03c6ea48323db5da07ed02a4dcdb9f17175f7af11fa4886a367542caf0bd9",
+    "features/mutate_sample_fixture.go": "5ea8dc1874581d43d8993876e25054b17d0f35eea3a2fdec496722d86983b3ad",
     "features/mutate_sample_flaky.go": "0e3815f3c88c081608342221263df8919f7847ccbabbe68748767e42f8a7a4a7",
     "features/mutate_sample_scopes.go": "a37f76a1114f42221fe1ab0af9c2540085e73fad1c74e46e53aaa43935e409d0",
     "features/mutate_sample_seed.go": "d3b181ef3c7533168b5456f9c3f131a5c822597212dace8c241b43fdd737cd74",
