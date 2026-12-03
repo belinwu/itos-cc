@@ -6974,3 +6974,17 @@ items:
       The tests command group's Dart adapter, after the Go one ships: run a set of scenario IDs
       through a Dart Gherkin runner, and name, find and run unit tests as file plus test name (dart
       test, flutter test), so smoke check, plan and report work in a Dart repository unchanged.
+  - id: mutation-gherkin-examples
+    title: mutation mutates the values in Gherkin Examples tables and runs the scenarios
+    phase: 1
+    owner: null
+    status: todo
+    depends_on: []
+    kind: idea
+    why: >
+      From the survey of Uncle Bob's tools (2026-12-03, read-only).
+      unclebob/Acceptance-Pipeline-Specification (accaa33) mutates example values in a feature
+      file's parsed form and reruns the generated tests, to find examples that are not connected to
+      the program under test. itos-cc mutates source only, so a scenario whose Examples values the
+      steps never check passes for any value. A site per Examples cell, killed when the scenario
+      fails; godog is the first runner. See docs/upstream.md.
