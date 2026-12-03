@@ -6907,8 +6907,8 @@ items:
   - id: slice-87
     title: "tests report: one reader for go test -json and Cucumber JSON, with skips, timings, step summary and nightly red issue body"
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: []
     kind: slice
     why: >
