@@ -6926,3 +6926,15 @@ items:
       GITHUB_STEP_SUMMARY when it is set. --nightly-red <job>=<report>... prints the body of a
       Nightly red issue listing each red job's failing tests. Also answers the idea ci-test-names
       (per-test evidence in CI logs).
+  - id: tests-adapter-typescript
+    title: "tests: the TypeScript adapter"
+    phase: 1
+    owner: null
+    status: todo
+    depends_on: [tests-plan, tests-report]
+    kind: idea
+    why: >
+      The tests command group's TypeScript adapter, after the Go one ships: run a set of scenario
+      IDs through Cucumber.js or a Vitest feature harness, and name, find and run unit tests as file
+      plus test name (Vitest, Jest), so smoke check, plan and report work in a TypeScript repository
+      unchanged. Next after Go: a TypeScript template is planned (the person, 2026-12-03).
