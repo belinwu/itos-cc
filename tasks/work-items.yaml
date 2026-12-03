@@ -6904,14 +6904,15 @@ items:
       plans the whole suite in --shards N balanced by a --timings file (report's), longest first,
       unknown tests at the median. Each test carries its source (smoke, trailer and commit, issue
       file).
-  - id: tests-report
+  - id: slice-87
     title: "tests report: one reader for go test -json and Cucumber JSON, with skips, timings, step summary and nightly red issue body"
     phase: 1
     owner: null
     status: todo
     depends_on: []
-    kind: idea
+    kind: slice
     why: >
+      Was tests-report.
       Part of the language-neutral tests command group (the person, 2026-12-03): itos-cc decides
       which tests CI runs for a change, so no project keeps its own planner script. The core is
       neutral: scenarios are Gherkin .feature files and their @ID-... tags whatever the language,
@@ -6933,7 +6934,7 @@ items:
     phase: 1
     owner: null
     status: todo
-    depends_on: [slice-86, tests-report]
+    depends_on: [slice-86, slice-87]
     kind: idea
     why: >
       The tests command group's TypeScript adapter, after the Go one ships: run a set of scenario
@@ -6945,7 +6946,7 @@ items:
     phase: 1
     owner: null
     status: todo
-    depends_on: [slice-86, tests-report]
+    depends_on: [slice-86, slice-87]
     kind: idea
     why: >
       The tests command group's Python adapter, after the Go one ships: run a set of scenario IDs
@@ -6956,7 +6957,7 @@ items:
     phase: 1
     owner: null
     status: todo
-    depends_on: [slice-86, tests-report]
+    depends_on: [slice-86, slice-87]
     kind: idea
     why: >
       The tests command group's Kotlin adapter, after the Go one ships: run a set of scenario IDs
@@ -6967,7 +6968,7 @@ items:
     phase: 1
     owner: null
     status: todo
-    depends_on: [slice-86, tests-report]
+    depends_on: [slice-86, slice-87]
     kind: idea
     why: >
       The tests command group's Dart adapter, after the Go one ships: run a set of scenario IDs
