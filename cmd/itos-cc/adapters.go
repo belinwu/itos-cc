@@ -101,11 +101,18 @@ type adapters struct {
 	// Languages the adapters that find each language's unit tests.
 	Files     testsdomain.Files
 	Languages []testsdomain.Language
+	// Env is the environment variable lookup the tests command reads, the
+	// step summary's file among them.
+	Env func(name string) string
 }
 
 // TestsFiles is the tests domain's port to the project's folder, a slice's
 // Ports method.
 func (a adapters) TestsFiles() testsdomain.Files { return a.Files }
+
+// TestsEnv is the tests command's port to the environment, a slice's Ports
+// method.
+func (a adapters) TestsEnv() func(string) string { return a.Env }
 
 // TestsLanguages are the languages whose unit tests the tests command
 // reads, a slice's Ports method.
@@ -270,7 +277,7 @@ func diskAdapters(log io.Writer, hold func() (release func())) adapters {
 		Past:     pastCommits(dir, workdir.Git{Dir: dir}, workdir.Disk{}),
 		Coverage: measurer, MutationCoverage: measurer, CoverageCache: snapshots.CoverageCache{Store: metricsdir.Store{}}, Selection: reader,
 		Repository: countedRoot, PhysicalDir: physicalDir, Platform: countedPlatform, Origin: project.OriginAt,
-		Files: files.Disk{}, Languages: []testsdomain.Language{golang.Language{}}}
+		Files: files.Disk{}, Languages: []testsdomain.Language{golang.Language{}}, Env: os.Getenv}
 }
 
 // pastCommits are the commits --at opens: those of the repository holding

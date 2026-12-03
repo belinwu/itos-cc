@@ -20,6 +20,13 @@ func testsReportSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^the file "([^"]*)" says "([^"]*)"$`, func(name, text string) error {
 		return w.fileSays(name, text)
 	})
+	sc.Step(`^the first line of its standard output is "([^"]*)"$`, func(text string) error {
+		first, _, _ := strings.Cut(w.stdout, "\n")
+		if first != text {
+			return fmt.Errorf("the first line of its standard output is %q, not %q\n%s", first, text, w.report())
+		}
+		return nil
+	})
 	sc.Step(`^the file "([^"]*)" says:$`, func(name string, text *godog.DocString) error {
 		return w.fileSays(name, text.Content)
 	})

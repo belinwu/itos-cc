@@ -65,9 +65,44 @@ func (d Disk) Read(ctx context.Context, name string) ([]byte, bool, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, false, err
 	}
-	text, err := os.ReadFile(filepath.Join(d.root(), filepath.FromSlash(path.Clean(name))))
+	text, err := os.ReadFile(d.at(name))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, false, nil
 	}
 	return text, err == nil, err
+}
+
+// at is the file's place on the disk: an absolute name as it is, any other
+// from the root.
+func (d Disk) at(name string) string {
+	if filepath.IsAbs(name) {
+		return filepath.Clean(name)
+	}
+	return filepath.Join(d.root(), filepath.FromSlash(path.Clean(name)))
+}
+
+// Write makes the file hold text, with the folders above it.
+func (d Disk) Write(ctx context.Context, name string, text []byte) error {
+	return d.put(ctx, name, text, os.O_TRUNC)
+}
+
+// Append adds text to the end of the file, creating it when it is not there.
+func (d Disk) Append(ctx context.Context, name string, text []byte) error {
+	return d.put(ctx, name, text, os.O_APPEND)
+}
+
+func (d Disk) put(ctx context.Context, name string, text []byte, how int) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	at := d.at(name)
+	if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(at, os.O_WRONLY|os.O_CREATE|how, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(text)
+	return errors.Join(err, f.Close())
 }

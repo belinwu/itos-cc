@@ -21,6 +21,11 @@ type Files interface {
 	List(ctx context.Context, dir string) ([]string, error)
 	// Read is the text of the file name, found false when it is not there.
 	Read(ctx context.Context, name string) (text []byte, found bool, err error)
+	// Write makes the file name hold text, with the folders above it, and
+	// Append adds text to its end, creating it when it is not there. A name
+	// may be an absolute path, as a CI's step summary is.
+	Write(ctx context.Context, name string, text []byte) error
+	Append(ctx context.Context, name string, text []byte) error
 }
 
 // Skipped is whether a folder named base holds no project's tests, which

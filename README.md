@@ -1373,6 +1373,19 @@ file, package or test an entry names is gone. A project with no feature file
 needs an entry for every package with a unit test. `--json` prints the counts
 and the problems.
 
+`itos-cc tests report [FILE|-]` reads a test run's report, `go test -json` or
+a Cucumber JSON report (godog's, Cucumber.js's, behave's, Cucumber-JVM's),
+told apart by its first character unless `--format go|cucumber` says. It
+prints the log, the skipped tests with their reasons and a timings table,
+slowest first. `--timings FILE` merges the run's times, in seconds, into a
+timings file and keeps the other tests' times; the step summary, Markdown with
+the counts, each failing and skipped test and the 10 slowest, is appended to
+`$GITHUB_STEP_SUMMARY` when it is set, and to `--summary FILE`. `itos-cc tests
+report --nightly-red JOB=FILE...` prints the issue body of a red nightly, a
+`## JOB` section of failing tests for each job. It exits 0 when it read the
+report, even with failing tests, and 80 when the input is unreadable or in an
+unknown format.
+
 ## The architecture viewer
 
 `itos-cc serve` watches one or more repositories and publishes their

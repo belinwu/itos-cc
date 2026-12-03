@@ -7,7 +7,7 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
   and writes the issue body of a red nightly. It exits 0 when it read the
   report, even with failing tests: the test step's own exit is the red signal.
 
-  @slice-87 @wip
+  @ID-TESTS-200 @slice-87
   Scenario: A go test -json report is read, with its failure, skip reason and timings
     Given "go.mod" holds:
       """
@@ -42,7 +42,7 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
     And its standard output says "Timings, slowest first:"
     And its standard output says "0.02s  ./internal/billing TestPass"
 
-  @slice-87 @wip
+  @ID-TESTS-201 @slice-87
   Scenario: A godog Cucumber JSON report is read, with its failure, skip reason and timings
     Given "cart.cucumber.json" holds:
       """
@@ -64,7 +64,7 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
     And its standard output says "@ID-CART-03: no card reader in CI"
     And its standard output says "1.23s  @ID-CART-01"
 
-  @slice-87 @wip
+  @ID-TESTS-202 @slice-87
   Scenario: --timings merges the run's times into the file and keeps the other tests' times
     Given "go.mod" holds:
       """
@@ -104,7 +104,7 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
       "schema": 1
       """
 
-  @slice-87 @wip
+  @ID-TESTS-203 @slice-87
   Scenario: The step summary is appended to GITHUB_STEP_SUMMARY
     Given "go.mod" holds:
       """
@@ -160,7 +160,7 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
       0.02s  ./internal/billing TestPass
       """
 
-  @slice-87 @wip
+  @ID-TESTS-204 @slice-87
   Scenario: --nightly-red prints each job's failing tests as an issue body
     Given "go.mod" holds:
       """
@@ -190,7 +190,7 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
     And its standard output says "billing_test.go"
     And its standard output says "got 3, want 4"
 
-  @slice-87 @wip
+  @ID-TESTS-205 @slice-87
   Scenario: An input that is neither go test -json nor Cucumber JSON exits 80
     Given "bad.txt" holds:
       """
@@ -200,7 +200,7 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
     Then it exits with code 80
     And the problem is "report.unknown-format", with file "bad.txt"
 
-  @slice-87 @wip
+  @ID-TESTS-206 @slice-87
   Scenario: A report file that is not there exits 80
     When I run "itos-cc tests report missing.json"
     Then it exits with code 80

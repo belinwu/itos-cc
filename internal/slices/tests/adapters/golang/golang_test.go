@@ -82,6 +82,9 @@ func (f failing) Read(_ context.Context, name string) ([]byte, bool, error) {
 	return nil, false, nil
 }
 
+func (failing) Write(context.Context, string, []byte) error  { return errors.New("not written") }
+func (failing) Append(context.Context, string, []byte) error { return errors.New("not written") }
+
 func TestPackagesReturnWhatTheFilesFail(t *testing.T) {
 	for name, files := range map[string]failing{"list": {listing: true}, "read": {reading: true}} {
 		if _, applies, err := (golang.Language{}).Packages(t.Context(), files); err == nil || !applies {

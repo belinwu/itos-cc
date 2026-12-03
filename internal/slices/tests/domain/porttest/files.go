@@ -57,6 +57,24 @@ func (f Files) Read(ctx context.Context, name string) ([]byte, bool, error) {
 	return []byte(text), found, nil
 }
 
+// Write makes the file hold text.
+func (f Files) Write(ctx context.Context, name string, text []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f[path.Clean(name)] = string(text)
+	return nil
+}
+
+// Append adds text to the end of the file.
+func (f Files) Append(ctx context.Context, name string, text []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f[path.Clean(name)] += string(text)
+	return nil
+}
+
 // FilesContract holds a Files to the port's contract: it is given a fresh
 // one holding the texts by name, and the files are listed below a folder in
 // order, without the folders a project's tests are not in, and read, found
@@ -97,6 +115,21 @@ func FilesContract(t *testing.T, with func(t *testing.T, texts map[string]string
 	}
 	if _, found, err := files.Read(ctx, "features/none.feature"); err != nil || found {
 		t.Errorf("Read(none.feature) = found %v, %v", found, err)
+	}
+	if err := files.Write(ctx, "out/new.txt", []byte("one")); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if err := files.Append(ctx, "out/new.txt", []byte("two")); err != nil {
+		t.Fatalf("Append: %v", err)
+	}
+	if text, found, err := files.Read(ctx, "out/new.txt"); err != nil || !found || string(text) != "onetwo" {
+		t.Errorf("Read after Write and Append = %q, %v, %v, want onetwo", text, found, err)
+	}
+	if err := files.Write(ctx, "out/new.txt", []byte("three")); err != nil {
+		t.Fatalf("Write over: %v", err)
+	}
+	if text, _, _ := files.Read(ctx, "out/new.txt"); string(text) != "three" {
+		t.Errorf("Read after Write over = %q, want three", text)
 	}
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()

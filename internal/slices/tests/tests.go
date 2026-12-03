@@ -33,7 +33,8 @@ var Command = cli.Declaration{
 
 // CLI is one invocation's tests group and its subcommands.
 type CLI struct {
-	Smoke Smoke `cmd:"" help:"the smoke set: one live scenario of each feature file, and unit tests"`
+	Smoke  Smoke  `cmd:"" help:"the smoke set: one live scenario of each feature file, and unit tests"`
+	Report Report `cmd:"" help:"read a test run's report: its log, skipped tests, timings, step summary and nightly issue body"`
 }
 
 // Contract is the group's description and examples.
@@ -45,8 +46,10 @@ whatever the language; the smoke file, a commit's trailers and an issue's
 Done when lines all name those IDs. What differs by language, how its unit
 tests are named and found, is one adapter each; Go's is the first.
 tests smoke check holds the smoke file, features/smoke.yaml, complete, live
-and free of what no longer exists.`, Examples: []string{
+and free of what no longer exists. tests report reads a run's go test -json
+or Cucumber JSON report: its log, the skipped tests, timings, a step summary.`, Examples: []string{
 		"itos-cc tests smoke check",
+		"itos-cc tests report unit.json --timings timings.json",
 	}}
 }
 
@@ -69,6 +72,8 @@ run in place of every one, and the unit tests of the language's packages.`,
 type Handler struct {
 	Files     domain.Files
 	Languages []domain.Language
+	// Env is an environment variable's value, "" when it is not set.
+	Env func(name string) string
 }
 
 // Ports are what the tests group reaches the world through, which cmd's
@@ -76,9 +81,10 @@ type Handler struct {
 type Ports interface {
 	TestsFiles() domain.Files
 	TestsLanguages() []domain.Language
+	TestsEnv() func(name string) string
 }
 
 // NewHandler is the handler over p's files and languages.
 func NewHandler(_ context.Context, p Ports) (Handler, error) {
-	return Handler{Files: p.TestsFiles(), Languages: p.TestsLanguages()}, nil
+	return Handler{Files: p.TestsFiles(), Languages: p.TestsLanguages(), Env: p.TestsEnv()}, nil
 }

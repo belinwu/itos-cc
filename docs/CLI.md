@@ -157,6 +157,10 @@ output of the commands it runs passes as it is.
 | `smoke.no-package`           | 1    | tests smoke check | `file` (the package) |
 | `smoke.no-test`              | 1    | tests smoke check | `file` (the package), `id` (the test) |
 | `smoke.invalid`              | 80   | tests smoke check | `file` |
+| `report.unreadable`          | 80   | tests report | `file` (the report, or standard input) |
+| `report.unknown-format`      | 80   | tests report | `file` (the report, or standard input) |
+| `report.args`                | 80   | tests report | `file` (the argument or flag) |
+| `timings.invalid`            | 80   | tests report | `file` (the timings file) |
 | `config.invalid`             | 80   | crap, dry, units, mutation run, mutation list, mutation check, mutation sample, mutation except, mutation show | `file`, and `key` for an `exclude` or `mutation.copy` glob (`exclude[1]`, `mutation.copy[0]`) |
 | `exception.no-survivor`      | 80   | mutation except | `file`, `line`, `column`                                   |
 | `exception.excluded`         | 80   | mutation except | `file`                                                     |

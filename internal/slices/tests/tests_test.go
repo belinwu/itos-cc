@@ -23,6 +23,7 @@ type ports struct {
 
 func (p ports) TestsFiles() domain.Files          { return p.files }
 func (p ports) TestsLanguages() []domain.Language { return nil }
+func (p ports) TestsEnv() func(string) string     { return func(string) string { return "" } }
 
 func run(t *testing.T, files domain.Files, c Check) (code int, stdout, stderr string) {
 	t.Helper()

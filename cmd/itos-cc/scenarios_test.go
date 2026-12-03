@@ -556,6 +556,8 @@ func (m *memory) inProcessAdapters(r features.Run, stderr io.Writer) (adapters, 
 	m.listedSelections(workers, file.text)
 	lister := m.lister(root, file.text, stderr)
 	c := m.counted(dir, &tree, input, measurer.base, workers, lister)
+	held := m.under(dir)
+	projectFiles := testsporttest.Files(maps.Clone(held))
 	a := adapters{
 		Settings:   settings.Reader{Source: memoryConfig{memory: m, root: root}},
 		Exceptions: func(root string) mutation.Exceptions { return memoryExceptions{memory: m, root: root} }, SourceStatus: source,
@@ -571,9 +573,15 @@ func (m *memory) inProcessAdapters(r features.Run, stderr io.Writer) (adapters, 
 		Selection: settings.Reader{Source: file},
 		Fresh:     c.Fresh, FreshWorkers: c.FreshWorkers, Repository: c.Repository, PhysicalDir: c.PhysicalDir, Platform: c.Platform,
 		Origin: m.origin,
-		Files:  testsporttest.Files(m.under(dir)), Languages: []testsdomain.Language{golang.Language{}},
+		Files:  projectFiles, Languages: []testsdomain.Language{golang.Language{}}, Env: variable(r.Env),
 	}
 	finish := func() error {
+		// What the tests command wrote to the project is in the memory too.
+		for name, text := range projectFiles {
+			if before, ok := held[name]; !ok || before != text {
+				m.files[filepath.Join(dir, filepath.FromSlash(name))] = text
+			}
+		}
 		// What the run removed from the store is gone from the memory too,
 		// and what it wrote is there.
 		for rel := range m.under(metricsDir) {
@@ -716,4 +724,18 @@ func (s observedStore) Remove(ctx context.Context, name string) snapport.Failure
 		s.memory.versions[filepath.Join(s.dir, filepath.FromSlash(name))]++
 	}
 	return nil
+}
+
+// variable is the lookup of a NAME=value list, the last of a name winning, as
+// a process's environment is read.
+func variable(env []string) func(string) string {
+	return func(name string) string {
+		value := ""
+		for _, one := range env {
+			if n, v, ok := strings.Cut(one, "="); ok && n == name {
+				value = v
+			}
+		}
+		return value
+	}
 }
