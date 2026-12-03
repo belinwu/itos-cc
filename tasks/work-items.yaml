@@ -6845,14 +6845,15 @@ items:
     status: done
     depends_on: []
     kind: bug
-  - id: tests-smoke-check
+  - id: slice-85
     title: "tests smoke check: the smoke file is complete, live and has nothing stale"
     phase: 1
     owner: null
     status: todo
     depends_on: []
-    kind: idea
+    kind: slice
     why: >
+      Was tests-smoke-check.
       Part of the language-neutral tests command group (the person, 2026-12-03): itos-cc decides
       which tests CI runs for a change, so no project keeps its own planner script. The core is
       neutral: scenarios are Gherkin .feature files and their @ID-... tags whatever the language,
@@ -6876,7 +6877,7 @@ items:
     phase: 1
     owner: null
     status: todo
-    depends_on: [tests-smoke-check]
+    depends_on: [slice-85]
     kind: idea
     why: >
       Part of the language-neutral tests command group (the person, 2026-12-03): itos-cc decides
