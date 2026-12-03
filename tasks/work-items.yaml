@@ -7002,3 +7002,16 @@ items:
       prune the feature files. itos-cc dry reads source functions only, and scrap-gherkin is about
       scrap. Steps are the duplication agents add most when they write scenarios. See
       docs/upstream.md.
+  - id: graph-dependency-rule
+    title: graph marks a dependency that points from a higher level to a lower one
+    phase: 1
+    owner: null
+    status: todo
+    depends_on: []
+    kind: idea
+    why: >
+      From the survey of Uncle Bob's tools (2026-12-03, read-only). unclebob/uml-viewer (ad6c36d)
+      paints a dependency red when it points from a higher architectural level to a lower one (the
+      Dependency Rule), so a layering mistake shows on the diagram. itos-cc graph shows what depends
+      on what and where it is risky, but not whether the direction is allowed. The levels would come
+      from configuration in itos-cc.yaml. See docs/upstream.md.
