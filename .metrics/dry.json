@@ -1635,8 +1635,8 @@
       },
       "right": {
         "file": "internal/slices/mutation/presentation.go",
-        "start_line": 243,
-        "end_line": 249,
+        "start_line": 246,
+        "end_line": 252,
         "namespace": "github.com/donvargax/itos-cc/internal/slices/mutation",
         "name": "repointFirst",
         "nodes": 36
@@ -1696,7 +1696,7 @@
       "right": {
         "file": "internal/slices/mutation/run_contract.go",
         "start_line": 6,
-        "end_line": 616,
+        "end_line": 618,
         "namespace": "github.com/donvargax/itos-cc/internal/slices/mutation.Run",
         "name": "Contract",
         "nodes": 184
@@ -2930,8 +2930,8 @@
         },
         {
           "file": "internal/slices/mutation/presentation.go",
-          "start_line": 243,
-          "end_line": 249,
+          "start_line": 246,
+          "end_line": 252,
           "namespace": "github.com/donvargax/itos-cc/internal/slices/mutation",
           "name": "repointFirst",
           "nodes": 36
@@ -3000,7 +3000,7 @@
         {
           "file": "internal/slices/mutation/run_contract.go",
           "start_line": 6,
-          "end_line": 616,
+          "end_line": 618,
           "namespace": "github.com/donvargax/itos-cc/internal/slices/mutation.Run",
           "name": "Contract",
           "nodes": 184
