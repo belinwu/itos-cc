@@ -6949,3 +6949,14 @@ items:
       The tests command group's Python adapter, after the Go one ships: run a set of scenario IDs
       through behave or pytest-bdd, and name, find and run unit tests as file plus test name
       (pytest), so smoke check, plan and report work in a Python repository unchanged.
+  - id: tests-adapter-kotlin
+    title: "tests: the Kotlin adapter"
+    phase: 1
+    owner: null
+    status: todo
+    depends_on: [tests-plan, tests-report]
+    kind: idea
+    why: >
+      The tests command group's Kotlin adapter, after the Go one ships: run a set of scenario IDs
+      through Cucumber-JVM, and name, find and run unit tests as class plus method (Gradle test
+      filters), so smoke check, plan and report work in a Kotlin repository unchanged.
