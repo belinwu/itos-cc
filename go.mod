@@ -19,7 +19,6 @@ require (
 	github.com/tree-sitter/tree-sitter-typescript v0.23.2
 	go.yaml.in/yaml/v3 v3.0.5
 	golang.org/x/sys v0.50.0
-	mvdan.cc/sh/v3 v3.15.0
 	pgregory.net/rapid v1.3.0
 )
 

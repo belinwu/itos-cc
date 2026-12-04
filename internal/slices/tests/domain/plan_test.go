@@ -38,7 +38,6 @@ func TestMakePlanOfARangeIsTheSmokeSetAndWhatTheRangeNames(t *testing.T) {
 	in := planInput()
 	in.Commits = []domain.Commit{{SHA: "0123456789abcdef", Trailers: []domain.Trailer{
 		{Key: "scenarios", Value: "ID-PAY-01, @ID-CART-02"}, {Key: "Test", Value: "./pay TestPay"}, {Key: "Other", Value: "ignored"}}}}
-	in.Issues = []domain.Issue{{File: "i.md", Text: "## Done when\n\nID-CART-02\nrun ./tax\n\n## Notes\nrun ./ignored"}}
 	plan := domain.MakePlan(in)
 	if plan.Full || len(plan.Reasons) != 0 || len(plan.Jobs) != 2 {
 		t.Fatalf("plan = %+v", plan)
@@ -47,14 +46,14 @@ func TestMakePlanOfARangeIsTheSmokeSetAndWhatTheRangeNames(t *testing.T) {
 		t.Errorf("scenarios = %q, want %q", got, want)
 	}
 	two := plan.Jobs[0].Scenarios[1]
-	if two.File != "cart.feature" || !slices.Equal(two.Sources, []string{"trailer 01234567", "issue i.md"}) {
+	if two.File != "cart.feature" || !slices.Equal(two.Sources, []string{"trailer 01234567"}) {
 		t.Errorf("@ID-CART-02 = %+v", two)
 	}
 	if plan.Jobs[0].Command != "scenarios {tags} {report} @smoke+@ID-CART-02+@ID-PAY-01 @ID-CART-01+@ID-CART-02+@ID-PAY-01 fake-scenarios-1.cucumber.json" {
 		t.Errorf("command = %q", plan.Jobs[0].Command)
 	}
 	unit := plan.Jobs[1]
-	if unit.Name != "fake-unit-1" || len(unit.Tests) != 3 || unit.Tests[0].Package != "./cart" || !reflect.DeepEqual(unit.Tests[1], domain.TestItem{Package: "./pay", Name: "TestPay", Sources: []string{"trailer 01234567"}, Weight: 1}) {
+	if unit.Name != "fake-unit-1" || len(unit.Tests) != 2 || unit.Tests[0].Package != "./cart" || !reflect.DeepEqual(unit.Tests[1], domain.TestItem{Package: "./pay", Name: "TestPay", Sources: []string{"trailer 01234567"}, Weight: 1}) {
 		t.Errorf("unit job = %+v", unit)
 	}
 }
@@ -62,7 +61,6 @@ func TestMakePlanOfARangeIsTheSmokeSetAndWhatTheRangeNames(t *testing.T) {
 func TestMakePlanFallsBackToTheFullSuiteWithAReasonForEachCause(t *testing.T) {
 	in := planInput()
 	in.Commits = []domain.Commit{{SHA: "ab", Trailers: []domain.Trailer{{Key: "Scenarios", Value: "ID-PAY-02 nope ID-X-9"}, {Key: "Test", Value: "single"}}}}
-	in.Issues = []domain.Issue{{File: "i.md", Text: "Done when: bad go test\nmore"}}
 	plan := domain.MakePlan(in)
 	want := []string{
 		"commit ab: @ID-PAY-02 is no live scenario",
@@ -70,7 +68,7 @@ func TestMakePlanFallsBackToTheFullSuiteWithAReasonForEachCause(t *testing.T) {
 		"commit ab: @ID-X-9 is no live scenario",
 		`commit ab: Test trailer "single" is not a package and a test name`,
 	}
-	if !plan.Full || !slices.Equal(plan.Reasons[:4], want) || len(plan.Reasons) != 5 || !strings.Contains(plan.Reasons[4], "names 2 test commands it cannot read") {
+	if !plan.Full || !slices.Equal(plan.Reasons[:4], want) || len(plan.Reasons) != 4 {
 		t.Fatalf("plan = %+v", plan)
 	}
 	if got := scenarioIDs(plan.Jobs[0]); !slices.Equal(got, []string{"@ID-CART-01", "@ID-CART-02", "@ID-PAY-01"}) {
@@ -145,21 +143,6 @@ func TestMakePlanLeavesEmptyShardsOut(t *testing.T) {
 	plan := domain.MakePlan(in)
 	if len(plan.Jobs) != 4 || plan.Jobs[3].Shard.Index != 1 {
 		t.Errorf("jobs = %+v", plan.Jobs)
-	}
-}
-
-func TestDoneWhenReadsTheSectionsOfAnIssue(t *testing.T) {
-	text := "Intro\n## DONE WHEN\nfirst\n```\n# not a heading\ninside\n```\n- second\n### Next\nout\nDone when: third\nmore\n# End\nout\n~~~\nDone when: in a fence\n~~~\n"
-	want := []string{"first", "# not a heading", "inside", "- second", " third", "more"}
-	got := domain.DoneWhen(text)
-	if !slices.Equal(got, want) {
-		t.Errorf("DoneWhen = %q, want %q", got, want)
-	}
-	if got := domain.DoneWhen("# Done when\r\nonly\r\n"); !slices.Equal(got, []string{"only"}) {
-		t.Errorf("CRLF = %q", got)
-	}
-	if got := domain.DoneWhen("nothing here"); got != nil {
-		t.Errorf("no section = %q", got)
 	}
 }
 

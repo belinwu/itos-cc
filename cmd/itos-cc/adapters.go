@@ -284,7 +284,7 @@ func diskAdapters(log io.Writer, hold func() (release func())) adapters {
 		Past:     pastCommits(dir, workdir.Git{Dir: dir}, workdir.Disk{}),
 		Coverage: measurer, MutationCoverage: measurer, CoverageCache: snapshots.CoverageCache{Store: metricsdir.Store{}}, Selection: reader,
 		Repository: countedRoot, PhysicalDir: physicalDir, Platform: countedPlatform, Origin: project.OriginAt,
-		Files: files.Disk{}, Languages: []testsdomain.Language{golang.Language{}}, CommitLog: testsgit.History{Dir: dir}, Env: os.Getenv}
+		Files: files.Disk{}, Languages: []testsdomain.Language{golang.Language{Dir: dir}}, CommitLog: testsgit.History{Dir: dir}, Env: os.Getenv}
 }
 
 // pastCommits are the commits --at opens: those of the repository holding

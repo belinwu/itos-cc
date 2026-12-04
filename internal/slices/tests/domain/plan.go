@@ -23,15 +23,6 @@ type UnitTest struct {
 	Except []string
 }
 
-// Mentions is what a line of a Done when section names, as the language
-// reads its commands: the scenario IDs and unit tests they run, and how many
-// commands it saw that name tests it could not read.
-type Mentions struct {
-	IDs    []string
-	Tests  []TestRef
-	Unread int
-}
-
 // Trailer is a commit's trailer, as git's trailer block holds it.
 type Trailer struct {
 	Key   string
@@ -58,12 +49,10 @@ type History interface {
 	// trailers: ErrFrom or ErrTo when a rev names no commit, ErrNoRepository
 	// when there is no repository to ask.
 	Commits(ctx context.Context, from, to string) ([]Commit, error)
-}
-
-// Issue is an issue body the workflow fetched, by the name it was given.
-type Issue struct {
-	File string
-	Text string
+	// Diff is the files FROM..TO changed, as git diff -U0 FROM TO gives
+	// them, by their paths from the project's root, with TO's text of
+	// each file of the language and each feature file.
+	Diff(ctx context.Context, from, to string) ([]Change, error)
 }
 
 // PlanInput is what a plan is made from.
@@ -85,9 +74,15 @@ type PlanInput struct {
 	Features []Feature
 	Packages []Package
 	Commits  []Commit
-	Issues   []Issue
-	Timings  Timings
-	Shards   int
+	// Changes are the files the range changed, and FeaturesDir the feature
+	// folder from the project's root, "" for the root itself.
+	Changes     []Change
+	FeaturesDir string
+	// Importers are the packages that import each package; it is called
+	// once, when a changed source file needs it.
+	Importers func() (map[string][]string, error)
+	Timings   Timings
+	Shards    int
 }
 
 // ScenarioItem is a scenario a plan runs, where it is and what named it.
@@ -156,6 +151,7 @@ type collector struct {
 	whole     map[string][]string
 	tests     map[TestRef][]string
 	reasons   []string
+	imports   map[string][]string
 }
 
 func (c *collector) reason(format string, args ...any) {
@@ -196,8 +192,8 @@ func (c *collector) named(ids []string, source, where string) {
 }
 
 // MakePlan is the tests the input's change runs: the smoke set and what the
-// commits' trailers and the issues' Done when sections name, the whole suite
-// when the input says so or when something they name cannot be read.
+// commits' trailers name and what the diff of the range reaches, the whole
+// suite when the input says so or when something they name cannot be read.
 func MakePlan(in PlanInput) Plan {
 	c := &collector{live: map[string]string{}, scenarios: map[string][]string{}, smoked: map[string]bool{}, whole: map[string][]string{}, tests: map[TestRef][]string{}}
 	for _, f := range in.Features {
@@ -215,7 +211,7 @@ func MakePlan(in PlanInput) Plan {
 	if !full {
 		c.smoke(in)
 		c.trailers(in)
-		c.issues(in)
+		c.diff(in)
 		full = len(c.reasons) > 0
 	}
 	if full {
@@ -267,23 +263,6 @@ func (c *collector) trailers(in PlanInput) {
 				} else {
 					c.reason("%s: Test trailer %q is not a package and a test name", where, t.Value)
 				}
-			}
-		}
-	}
-}
-
-func (c *collector) issues(in PlanInput) {
-	for _, issue := range in.Issues {
-		source := "issue " + issue.File
-		for _, line := range DoneWhen(issue.Text) {
-			c.named(IDsIn(line), source, issue.File)
-			m := in.Language.Read(line)
-			c.named(m.IDs, source, issue.File)
-			for _, t := range m.Tests {
-				c.test(t, source)
-			}
-			if m.Unread > 0 {
-				c.reason("%s: Done when line %q names %d test commands it cannot read", issue.File, strings.TrimSpace(line), m.Unread)
 			}
 		}
 	}

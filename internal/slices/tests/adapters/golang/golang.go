@@ -17,8 +17,9 @@ import (
 	"github.com/donvargax/itos-cc/internal/slices/tests/domain"
 )
 
-// Language is Go, over the project's files.
-type Language struct{}
+// Language is Go, over the project's files and, for the packages that import
+// a package, over go list run in Dir, the working directory when it is empty.
+type Language struct{ Dir string }
 
 var _ domain.Language = Language{}
 

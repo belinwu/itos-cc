@@ -4,18 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/donvargax/itos-cc/internal/cli"
 	"github.com/donvargax/itos-cc/internal/slices/tests/domain"
 )
 
-// Plan is tests plan's command line: the range, or all, the issues, the
-// shards and the timings.
+// Plan is tests plan's command line: the range, or all, the shards and the
+// timings.
 type Plan struct {
-	Range    []string `arg:"" optional:"" name:"FROM TO" help:"the commits of the change: FROM..TO, whose trailers name tests; a FROM git cannot read plans the full suite"`
+	Range    []string `arg:"" optional:"" name:"FROM TO" help:"the commits of the change: FROM..TO, whose trailers and diff select tests; a FROM git cannot read plans the full suite"`
 	Full     bool     `name:"full" help:"plan the whole suite, every live scenario and every package"`
-	Issue    []string `name:"issue" sep:"none" placeholder:"FILE" help:"an issue body in Markdown, whose Done when section names tests (repeat for each issue)"`
 	Shards   int      `placeholder:"N" default:"1" help:"split each kind of job into N jobs, balanced by the timings"`
 	Timings  string   `placeholder:"FILE" help:"the timings file tests report writes, to balance the shards; one that is not there balances by count"`
 	Features string   `placeholder:"DIR" default:"features" help:"the folder of the feature files, from the project root"`
@@ -28,25 +28,28 @@ func (Plan) Contract() cli.Contract {
 	return cli.Contract{
 		About: `
 Plans the tests a change runs, so a project's CI keeps no planner script: the
-smoke set, and the tests the range FROM..TO names in three places.
+smoke set, and the tests the range FROM..TO selects, from git alone.
 
   - the commits' trailers: Scenarios: ID-CART-01, @ID-CART-02 (IDs with or
     without @, separated by commas or spaces, the trailer repeating) and, in
     Go, Test: ./internal/billing TestInvoiceTotal;
-  - each --issue file's Done when section, from a heading named so (any level
-    and case) or a line starting Done when:, up to the next heading: scenario
-    IDs, and go test commands, read with a shell parser, inside env, sh -c and
-    sh -ec, after ;, && and ||, and commas, inside $(...) and with
-    redirections. A package with -run gives unit tests, a package alone the
-    whole package, and ./features with -godog.tags or -scenarios scenario IDs;
+  - the diff of FROM..TO (git diff -U0), read on TO's version of each file: a
+    scenario added or changed in a .feature file, any of its lines, its tags
+    included; every live scenario of a file whose Feature line or Background
+    changed; every live scenario when a Go file of the feature folder's
+    package changed (its steps), a package that is never a unit job; a Test
+    function added or changed in a _test.go file; a package's tests when a
+    _test.go change falls outside any test function; and, for a changed
+    non-test Go file of package P, the tests of P and of every package that
+    imports it, directly or not, test imports included (go list -test -deps);
   - the smoke set: every live scenario tagged @smoke (--smoke-tag) and every Go
     test whose doc comment holds the line //itoscc:smoke. No file lists it.
 
 The plan is the full suite, with a reason for each cause, when FROM is no
 commit git can read (a new branch's all-zero SHA, a rev outside the clone), a
-trailer or Done when line names a test the plan cannot read, or an ID is no
-live scenario. A TO git cannot read is an error. --full plans the whole suite
-at once.
+trailer names a test the plan cannot read, an ID is no live scenario, or
+go.mod, go.sum or a file under .github/workflows/ changed. A TO git cannot
+read is an error. --full plans the whole suite at once.
 
 --shards N splits each kind of job into N jobs, balanced by --timings, longest
 first, unknown tests at the median, or by count without it; scenarios are
@@ -76,19 +79,18 @@ is a line, its name and its command, then the reasons.`,
 			"plan.args          the range and --full are given together or neither, or a flag is out of range",
 			"plan.bad-rev       TO is no commit git can read: rev",
 			"plan.no-git        the project is in no git repository, and the range needs one",
-			"plan.unreadable    an --issue file is not there: file",
 			"plan.no-language   the project is of no language a plan reads (Go: a go.mod at the root)",
 			"timings.invalid    the timings file is not timings: file",
 			"config.invalid     the tests key of itos-cc.yaml cannot be read: file",
 		},
 		Exits: []cli.Exit{
 			{Code: 0, Meaning: "the plan was made, the full suite included"},
-			{Code: cli.CodeUsage, Meaning: "a bad flag, a TO git cannot resolve, or an unreadable issue, timings or itos-cc.yaml file"},
+			{Code: cli.CodeUsage, Meaning: "a bad flag, a TO git cannot resolve, or an unreadable timings or itos-cc.yaml file"},
 			{Code: cli.CodeEnvironment, Meaning: "the project is in no git repository"},
 		},
 		Examples: []string{
 			"itos-cc tests plan --full --shards 4 --timings .ci/timings.json --json",
-			"itos-cc tests plan origin/main HEAD --issue issue-12.md --json",
+			"itos-cc tests plan origin/main HEAD --json",
 		},
 	}
 }
@@ -97,7 +99,6 @@ is a line, its name and its command, then the reasons.`,
 type PlanQuery struct {
 	From, To string
 	Full     bool
-	Issues   []string
 	Shards   int
 	Timings  string
 	Features string
@@ -106,11 +107,6 @@ type PlanQuery struct {
 
 // ErrBadQuery is a query no plan answers: its words are the problem's.
 var ErrBadQuery = errors.New("plan.args")
-
-// IssueError is an issue file the plan could not read.
-type IssueError struct{ File string }
-
-func (e *IssueError) Error() string { return e.File + " is not there" }
 
 // ErrNoLanguage is a project of no language the plan reads.
 var ErrNoLanguage = errors.New("no language")
@@ -160,16 +156,16 @@ func (h Handler) Plan(ctx context.Context, q PlanQuery) (domain.Plan, error) {
 			return domain.Plan{}, err
 		}
 		in.Commits = commits
-		for _, file := range q.Issues {
-			body, found, err := h.Files.Read(ctx, file)
-			if err != nil {
+		if in.FromReason == "" {
+			if in.Changes, err = h.History.Diff(ctx, q.From, q.To); err != nil {
 				return domain.Plan{}, err
 			}
-			if !found {
-				return domain.Plan{}, &IssueError{File: file}
-			}
-			in.Issues = append(in.Issues, domain.Issue{File: file, Text: string(body)})
 		}
+		in.FeaturesDir = strings.Trim(path.Clean(q.Features), "/")
+		if in.FeaturesDir == "." {
+			in.FeaturesDir = ""
+		}
+		in.Importers = func() (map[string][]string, error) { return language.Importers(ctx) }
 	}
 	return domain.MakePlan(in), nil
 }
@@ -177,7 +173,7 @@ func (h Handler) Plan(ctx context.Context, q PlanQuery) (domain.Plan, error) {
 // Run makes the plan the command line names, through h and with the context
 // cmd made, and returns the exit code the UI gives what it found.
 func (c Plan) Run(ctx context.Context, ui *cli.UI, h Handler) int {
-	q := PlanQuery{Full: c.Full, Issues: c.Issue, Shards: c.Shards, Timings: c.Timings, Features: c.Features, SmokeTag: c.SmokeTag}
+	q := PlanQuery{Full: c.Full, Shards: c.Shards, Timings: c.Timings, Features: c.Features, SmokeTag: c.SmokeTag}
 	switch {
 	case c.Full && len(c.Range) > 0, !c.Full && len(c.Range) != 2, c.Shards < 1:
 		return ui.Emit(c.JSON, domain.Plan{}, []*cli.Problem{cli.NewProblem(cli.CodeUsage, "plan.args",
@@ -212,7 +208,6 @@ func (c Plan) Run(ctx context.Context, ui *cli.UI, h Handler) int {
 // problemOfPlan words a failure of making a plan as a problem a person
 // reads, nil for what is none of its own, which the UI words.
 func problemOfPlan(err error, q PlanQuery) *cli.Problem {
-	var issue *IssueError
 	switch {
 	case errors.Is(err, domain.ErrTimings):
 		return cli.NewProblem(cli.CodeUsage, "timings.invalid", fmt.Sprintf("%s is not a timings file: %v", q.Timings, err),
@@ -226,9 +221,6 @@ func problemOfPlan(err error, q PlanQuery) *cli.Problem {
 	case errors.Is(err, domain.ErrNoRepository):
 		return cli.NewProblem(cli.CodeEnvironment, "plan.no-git", "the project is in no git repository, and a range needs one",
 			"Run it in a clone, or plan the full suite with --full.")
-	case errors.As(err, &issue):
-		return cli.NewProblem(cli.CodeUsage, "plan.unreadable", fmt.Sprintf("%s is not there", issue.File),
-			"Fetch the issue's body into the file first, for each --issue.").With("file", issue.File)
 	case errors.Is(err, ErrNoLanguage):
 		return cli.NewProblem(cli.CodeUsage, "plan.no-language", "the project is of no language the plan reads",
 			"Run it in a Go project, with a go.mod at its root.")

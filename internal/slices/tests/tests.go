@@ -1,7 +1,7 @@
 // Package tests is the tests command group, a slice named for it: which
 // tests a project's CI runs, whatever the language. Scenarios are Gherkin
 // feature files and their @ID-... tags; the @smoke tag, a commit's trailers
-// and an issue's Done when lines all name those IDs. The group's own domain,
+// and the diff of a range all name those IDs. The group's own domain,
 // its domain subpackage, is language-neutral and reads the project only
 // through its Files port; what differs by language, how its unit tests are
 // found, sits behind its Language port, Go's the one adapter so far.
@@ -34,7 +34,7 @@ var Command = cli.Declaration{
 // CLI is one invocation's tests group and its subcommands.
 type CLI struct {
 	Smoke  Smoke  `cmd:"" help:"the smoke set: a @smoke scenario of each feature file, and unit tests"`
-	Plan   Plan   `cmd:"" help:"plan the tests a change runs: the smoke set and what its commits and issues name, in sharded jobs"`
+	Plan   Plan   `cmd:"" help:"plan the tests a change runs: the smoke set and what its commits and diff select, in sharded jobs"`
 	Report Report `cmd:"" help:"read a test run's report: its log, skipped tests, timings, step summary and nightly issue body"`
 }
 
@@ -43,8 +43,8 @@ func (CLI) Contract() cli.Contract {
 	return cli.Contract{About: `
 Decides which tests a project's CI runs, with no planner script of the
 project's own. Scenarios are Gherkin .feature files and their @ID-... tags
-whatever the language; the @smoke tag, a commit's trailers and an issue's
-Done when lines all name those IDs. What differs by language, how its unit
+whatever the language; the @smoke tag, a commit's trailers and the diff of a
+range all name those IDs. What differs by language, how its unit
 tests are named and found, is one adapter each; Go's is the first.
 tests smoke check holds the smoke set, the @smoke scenarios and the
 //itoscc:smoke tests, complete and live. tests report reads a run's go test -json

@@ -1,7 +1,7 @@
 // Package domain is the tests slice's own domain: the language-neutral core
 // of which tests a project's CI runs. Scenarios are Gherkin feature files
 // and their @ID-... tags whatever the language; the @smoke tag and directive, a commit's
-// trailers and an issue's Done when lines all name those IDs. What differs
+// trailers and the diff of a range all name those IDs. What differs
 // by language, how its unit tests are named and found, sits behind
 // Language, one adapter each. The domain reads no file itself: it reads the
 // project through Files.
@@ -52,9 +52,16 @@ type Language interface {
 	Suite() string
 	// Test is the value of a Test trailer as a unit test, when it is one.
 	Test(value string) (TestRef, bool)
-	// Read is what a Done when line names: the language's test commands in
-	// it, and how many it could not read.
-	Read(line string) Mentions
+	// Impact is what a changed file of the project reaches, as the language
+	// reads it: the package it is in, and for a test file the tests it
+	// changed. A file that is none of the language's has no package.
+	Impact(change Change) Impact
+	// Importers are the packages that import each package, directly, test
+	// imports included, by their names as the plan names them.
+	Importers(ctx context.Context) (map[string][]string, error)
+	// Global is whether a change to the file at path, from the project's
+	// root, can change every test, as a dependency list can.
+	Global(path string) bool
 	// ScenarioTemplate is the default command template for scenarios.
 	ScenarioTemplate() string
 	// Scenarios is template with its placeholders given: the tags that

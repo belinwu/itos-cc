@@ -1340,7 +1340,7 @@ snapshot, so rerunning after a refactor says whether it helped.
 `itos-cc tests` decides which tests a project's CI runs, so no project keeps
 a planner script of its own. It is language-neutral: tests are Gherkin
 scenarios, the `.feature` files under `features/` and their `@ID-...` tags,
-and the `@smoke` tag, a commit's trailers and an issue's Done when lines all
+and the `@smoke` tag, a commit's trailers and the diff of a range all
 name those IDs. What differs by language, how its unit tests are named and
 found, is one adapter each; the Go adapter, which reads `_test.go` files with
 Go's parser and never runs `go`, is the first, picked when `go.mod` is at the
@@ -1374,17 +1374,25 @@ feature file needs a `//itoscc:smoke` test in every package with a unit test.
 `--json` prints the counts and the problems. There is no smoke file: itos-cc
 reads no `smoke.yaml`.
 
-`itos-cc tests plan FROM TO [--issue FILE]... [--shards N] [--timings FILE]`
-plans the tests a change runs: the smoke set (every live `@smoke` scenario, or
-the tag of `--smoke-tag`, and every Go test whose doc comment holds the line
-`//itoscc:smoke`; no file lists it), plus the tests named by the
-`Scenarios:` and `Test: <package> <TestName>` trailers of the commits in
-FROM..TO and by the Done when section of each `--issue` file (scenario IDs,
-and `go test` commands read with a shell parser, inside `env`, `sh -c`, `$(...)`,
-after `;`, `&&`, `||` and commas, with redirections). `itos-cc tests plan --full`
-plans the whole suite. The plan falls back to the whole suite, with a reason
-each, when FROM is no commit git can read, a trailer or Done when line names a
-test it cannot read, or an ID is no live scenario. `--shards N` splits each
+`itos-cc tests plan FROM TO [--shards N] [--timings FILE]`
+plans the tests a change runs, from git alone: the smoke set (every live
+`@smoke` scenario, or the tag of `--smoke-tag`, and every Go test whose doc
+comment holds the line `//itoscc:smoke`; no file lists it), plus the tests
+FROM..TO selects. The `Scenarios:` and `Test: <package> <TestName>` trailers of
+its commits name tests, and its diff (`git diff -U0`, read on TO's version of
+each file) selects them: a scenario added or changed in a `.feature` file (any
+line of it, its tags included); every live scenario of a file whose `Feature`
+line or `Background` changed; every live scenario when a Go file of the feature
+folder's package (the step definitions) changed, that package never being a unit
+job; a `Test` function added or changed in a `_test.go` file; a package's tests
+when a `_test.go` change falls outside any test function; and, for a changed
+non-test Go file of package P, the tests of P and of every package that imports
+it, directly or not, test imports included (`go list -test -deps`). A `sources`
+entry names what selected a test: `smoke`, `trailer <sha>` or `diff <path>`.
+`itos-cc tests plan --full` plans the whole suite. The plan falls back to the
+whole suite, with a reason each, when FROM is no commit git can read, a trailer
+names a test it cannot read, an ID is no live scenario, or `go.mod`, `go.sum` or
+a file under `.github/workflows/` changed. `--shards N` splits each
 kind into N jobs, balanced by `--timings` (longest first, unknown tests at the
 median) or by count. `--json` prints the jobs, each with its name, its
 scenarios or tests and sources, its `command` (one shell line, run with

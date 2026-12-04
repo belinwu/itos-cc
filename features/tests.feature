@@ -2,7 +2,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
   itos-cc decides which tests CI runs for a change, so no project keeps its
   own planner script. The core is neutral: scenarios are Gherkin .feature
   files and their @ID-... tags, and the @smoke tag, a commit's trailers and
-  an issue's Done when lines all name those IDs. What differs per language
+  the diff of a range all name those IDs. What differs per language
   sits behind one adapter each; the Go adapter reads _test.go files.
 
   The smoke set is marked where the test lives, in no list: a scenario with
@@ -50,7 +50,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its standard output says "go-unit-1: go test ./billing && go test ./tax"
 
   @ID-TESTS-101 @slice-86
-  Scenario: Without a trailer or an issue the plan is the smoke set
+  Scenario: Without a trailer or a change the plan is the smoke set
     Given a Go project of a cart feature and two packages
     And everything is committed with the message:
       """
@@ -87,72 +87,6 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@smoke,@ID-CART-02,@ID-CART-03' -godog.format=cucumber:go-scenarios-1.cucumber.json"
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$' && go test ./tax -run '^(TestRate)$'"
     And its JSON output has "jobs.1.tests.1.sources.0" matching "^trailer [0-9a-f]{8}$"
-
-  @ID-TESTS-103 @slice-86
-  Scenario: A Done when line is read as a shell reads it
-    Given a Go project of a cart feature and two packages
-    And "issue-12.md" holds:
-      """
-      ## Done when
-
-      - `env CGO_ENABLED=0 go test ./billing -run '^TestRefund$' > out.txt 2>&1`
-      - `sh -c 'go test ./tax -run TestRate && go test ./cart'`
-      - `go test ./features -godog.tags=@ID-CART-02`
-      - Scenarios @ID-CART-03
-
-      ## Notes
-
-      go test ./ignored
-      """
-    And everything is committed with the message:
-      """
-      docs: nothing to run
-      """
-    When I run "itos-cc tests plan HEAD~1 HEAD --issue issue-12.md --json"
-    Then it exits with code 0
-    And its JSON output has "full" equal to false
-    And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-02"
-    And its JSON output has "jobs.0.scenarios.1.sources.0" equal to "issue issue-12.md"
-    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
-    And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal|TestRefund)$' && go test ./cart && go test ./tax -run '^(TestRate)$'"
-    And its JSON output has "jobs.1.tests.2.package" equal to "./cart"
-    And its JSON output has "jobs.1.tests.2.name" equal to ""
-
-  @ID-TESTS-104 @slice-86
-  Scenario: A Done when line is read inside $(...) and after commas
-    Given a Go project of a cart feature and two packages
-    And "issue-13.md" holds:
-      """
-      Done when: `go test ./tax -run TestRate`, `out=$(go test ./billing -run TestRefund)`, go test ./cart -run TestAdd, go test ./pay
-      """
-    And everything is committed with the message:
-      """
-      docs: nothing to run
-      """
-    When I run "itos-cc tests plan HEAD~1 HEAD --issue issue-13.md --json"
-    Then it exits with code 0
-    And its JSON output has "full" equal to false
-    And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal|TestRefund)$' && go test ./cart -run '^(TestAdd)$' && go test ./pay && go test ./tax -run '^(TestRate)$'"
-
-  @ID-TESTS-105 @slice-86
-  Scenario: A Done when line the plan cannot read plans the full suite
-    Given a Go project of a cart feature and two packages
-    And "issue-14.md" holds:
-      """
-      ## Done when
-
-      - go test ./billing -run 'TestRefund
-      """
-    And everything is committed with the message:
-      """
-      docs: nothing to run
-      """
-    When I run "itos-cc tests plan HEAD~1 HEAD --issue issue-14.md --json"
-    Then it exits with code 0
-    And its JSON output has "full" equal to true
-    And its JSON output has "reasons.0" matching "issue-14.md.*go test"
-    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
-    And its JSON output has "jobs.1.command" equal to "go test ./billing && go test ./tax"
 
   @ID-TESTS-106 @slice-86
   Scenario: An ID that is no live scenario plans the full suite
@@ -614,8 +548,8 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.3.command" equal to "go test ./tax -run '^(TestRate)$' && go test ./tax -skip '^(TestRate)$'"
 
   # slice-92: tests plan reads only git. The diff of FROM..TO selects tests; no
-  # --issue, no Done when. The cart project's second commit holds the change.
-  @slice-92 @wip
+  # --issue, no Done when. The cart project's last commit holds the change.
+  @ID-TESTS-500 @slice-92
   Scenario: A scenario added or changed in a feature file is planned, by its ID
     Given a Go project of a cart feature and two packages
     And "features/cart.feature" holds:
@@ -659,7 +593,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$'"
     And its JSON output has "jobs.2" equal to null
 
-  @slice-92 @wip
+  @ID-TESTS-501 @slice-92
   Scenario: A changed tag line plans its scenario, and a wip scenario is never planned
     Given a Go project of a cart feature and two packages
     And "features/cart.feature" holds:
@@ -694,7 +628,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.scenarios.2" equal to null
     And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@smoke,@ID-CART-03' -godog.format=cucumber:go-scenarios-1.cucumber.json"
 
-  @slice-92 @wip
+  @ID-TESTS-502 @slice-92
   Scenario: A changed Feature line plans every live scenario of its file
     Given a Go project of a cart feature and two packages
     And "features/cart.feature" holds:
@@ -731,7 +665,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.scenarios.3" equal to null
     And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@smoke,@ID-CART-02,@ID-CART-03' -godog.format=cucumber:go-scenarios-1.cucumber.json"
 
-  @slice-92 @wip
+  @ID-TESTS-503 @slice-92
   Scenario: A changed Background plans every live scenario of its file
     Given a Go project of a cart feature and two packages
     And "features/cart.feature" holds:
@@ -796,7 +730,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
     And its JSON output has "jobs.0.scenarios.3" equal to null
 
-  @slice-92 @wip
+  @ID-TESTS-504 @slice-92
   Scenario: A changed step definition plans every live scenario and no unit job
     Given a Go project of a cart feature and two packages
     And "features/features_test.go" holds:
@@ -834,7 +768,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$'"
     And its JSON output has "jobs.2" equal to null
 
-  @slice-92 @wip
+  @ID-TESTS-505 @slice-92
   Scenario: A Test function added or changed in a test file is planned by its name
     Given a Go project of a cart feature and two packages
     And "billing/billing_test.go" holds:
@@ -866,7 +800,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal|TestRefund|TestVoid)$'"
     And its JSON output has "jobs.2" equal to null
 
-  @slice-92 @wip
+  @ID-TESTS-506 @slice-92
   Scenario: A change in a test file outside any Test function plans its package
     Given a Go project of a cart feature and two packages
     And "billing/billing_test.go" holds:
@@ -895,7 +829,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.1.command" equal to "go test ./billing"
     And its JSON output has "jobs.2" equal to null
 
-  @slice-92 @wip
+  @ID-TESTS-507 @slice-92
   Scenario: A changed source file plans the tests of its package and of every importer
     Given a Go project of a cart feature and two packages
     And "billing/billing.go" holds:
@@ -975,7 +909,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.1.tests.4" equal to null
     And its JSON output has "jobs.1.command" equal to "go test ./billing && go test ./ledger && go test ./pay && go test ./tax"
 
-  @slice-92 @wip
+  @ID-TESTS-508 @slice-92
   Scenario: A change to go.mod, go.sum or a workflow plans the full suite, with its reason
     Given a Go project of a cart feature and two packages
     And "go.mod" holds:
@@ -1008,7 +942,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "reasons.0" matching "\.github/workflows/ci\.yml"
     And its JSON output has "jobs.1.command" equal to "go test ./billing && go test ./tax"
 
-  @slice-92 @wip
+  @ID-TESTS-509 @slice-92
   Scenario: tests plan has no --issue, and its help says the diff selects tests
     When I run "itos-cc tests plan HEAD~1 HEAD --issue issue-12.md --json"
     Then it exits with code 80

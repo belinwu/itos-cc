@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/donvargax/itos-cc/internal/slices/tests/adapters/git"
@@ -65,5 +66,67 @@ func TestCommitsNameTheRevGitCannotRead(t *testing.T) {
 	}
 	if _, err := (git.History{Dir: outside}).Commits(context.Background(), "a", "b"); !errors.Is(err, domain.ErrNoRepository) {
 		t.Errorf("outside a repository = %v", err)
+	}
+}
+
+func TestDiffIsTheChangedLinesOfTheRangeWithTheTextOfGoAndFeatureFiles(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q")
+	write := func(name, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("a.go", "package a\n\nfunc A() {}\n\nfunc B() {}\n")
+	write("gone.go", "package a\n")
+	write("features/x y.feature", "Feature: X\n")
+	write("notes.txt", "one\n")
+	run(t, dir, "add", "-A")
+	run(t, dir, "commit", "-q", "-m", "chore: first")
+	write("a.go", "package a\n\nfunc A() { _ = 1 }\n\nfunc B() {}\n\nfunc C() {}\n")
+	write("features/x y.feature", "Feature: X\n\n  Scenario: s\n")
+	write("notes.txt", "two\n")
+	write("new.go", "package a\n")
+	if err := os.Remove(filepath.Join(dir, "gone.go")); err != nil {
+		t.Fatal(err)
+	}
+	run(t, dir, "add", "-A")
+	run(t, dir, "commit", "-q", "-m", "fix: second")
+	changes, err := git.History{Dir: dir}.Diff(context.Background(), "HEAD~1", "HEAD")
+	if err != nil || len(changes) != 5 {
+		t.Fatalf("changes = %+v, %v", changes, err)
+	}
+	byPath := map[string]domain.Change{}
+	for _, c := range changes {
+		byPath[c.Path] = c
+	}
+	if c := byPath["a.go"]; len(c.Hunks) != 2 || c.Hunks[0] != (domain.Hunk{Start: 3, Count: 1}) || c.Hunks[1] != (domain.Hunk{Start: 6, Count: 2}) || !strings.Contains(string(c.Text), "func C()") {
+		t.Errorf("a.go = %+v", c)
+	}
+	if c := byPath["gone.go"]; !c.Deleted || c.Text != nil || len(c.Hunks) != 1 || c.Hunks[0].Count != 0 {
+		t.Errorf("gone.go = %+v", c)
+	}
+	if c := byPath["features/x y.feature"]; len(c.Hunks) != 1 || c.Hunks[0] != (domain.Hunk{Start: 2, Count: 2}) || c.Text == nil {
+		t.Errorf("the feature file = %+v", c)
+	}
+	if c := byPath["notes.txt"]; c.Text != nil || len(c.Hunks) != 1 {
+		t.Errorf("notes.txt = %+v", c)
+	}
+	if c := byPath["new.go"]; len(c.Hunks) != 1 || c.Hunks[0] != (domain.Hunk{Start: 1, Count: 1}) {
+		t.Errorf("new.go = %+v", c)
+	}
+	same, err := git.History{Dir: dir}.Diff(context.Background(), "HEAD", "HEAD")
+	if err != nil || len(same) != 0 {
+		t.Errorf("an empty range = %+v, %v", same, err)
+	}
+	if _, err := (git.History{Dir: dir}).Diff(context.Background(), "nope", "HEAD"); !errors.Is(err, domain.ErrFrom) {
+		t.Errorf("an unreadable FROM = %v", err)
+	}
+	if _, err := (git.History{Dir: dir}).Diff(context.Background(), "HEAD", "nope"); !errors.Is(err, domain.ErrTo) {
+		t.Errorf("an unreadable TO = %v", err)
 	}
 }

@@ -15,6 +15,9 @@ type Scenario struct {
 	// Live is false for a scenario tagged @wip, itself or by its feature or
 	// rule.
 	Live bool
+	// Start and End are its first and last line, from 1: its tags to its
+	// last step or table.
+	Start, End int
 	// Tags are all its tags, its own, its rule's and its feature's, in that
 	// order of reading, with their @.
 	Tags []string
@@ -25,7 +28,14 @@ type Scenario struct {
 type Feature struct {
 	File      string
 	Scenarios []Scenario
+	// Shared are the blocks of lines every scenario of the file depends on:
+	// the Feature line and its tags, each Rule line and its tags, and the
+	// Background.
+	Shared []Block
 }
+
+// Block is the lines From to To of a file, from 1, both included.
+type Block struct{ From, To int }
 
 // Live is whether the file has a live scenario.
 func (f Feature) Live() bool {
@@ -66,9 +76,10 @@ var idTag = regexp.MustCompile(`^@ID-[A-Za-z0-9]+-[0-9]+$`)
 
 // keywords begin a line of a feature file's structure.
 const (
-	featureKeyword = "Feature:"
-	ruleKeyword    = "Rule:"
-	wip            = "@wip"
+	featureKeyword    = "Feature:"
+	ruleKeyword       = "Rule:"
+	backgroundKeyword = "Background:"
+	wip               = "@wip"
 )
 
 // ParseFeature reads the feature file file from its text: each scenario's
@@ -77,14 +88,25 @@ const (
 func ParseFeature(file string, text []byte) Feature {
 	f := Feature{File: file}
 	var pending, featureTags, ruleTags []string
+	pendingStart := 0
 	fence := ""
-	for n, line := range strings.Split(string(text), "\n") {
+	lines := strings.Split(string(text), "\n")
+	// starts are the first lines of what a scenario's lines end before: each
+	// scenario, Rule and Background.
+	var starts []int
+	var backgrounds []int
+	for n, line := range lines {
 		line = strings.TrimSpace(line)
+		lines[n] = line
 		if fence != "" {
 			if line == fence {
 				fence = ""
 			}
 			continue
+		}
+		first := n + 1
+		if len(pending) > 0 {
+			first = pendingStart
 		}
 		switch {
 		case strings.HasPrefix(line, `"""`):
@@ -92,26 +114,59 @@ func ParseFeature(file string, text []byte) Feature {
 		case strings.HasPrefix(line, "```"):
 			fence = "```"
 		case strings.HasPrefix(line, "@"):
+			if len(pending) == 0 {
+				pendingStart = n + 1
+			}
 			pending = append(pending, tagsOf(line)...)
 		case strings.HasPrefix(line, featureKeyword):
 			featureTags, ruleTags, pending = pending, nil, nil
+			f.Shared = append(f.Shared, Block{first, n + 1})
 		case strings.HasPrefix(line, ruleKeyword):
 			ruleTags, pending = pending, nil
+			f.Shared = append(f.Shared, Block{first, n + 1})
+			starts = append(starts, first)
+		case strings.HasPrefix(line, backgroundKeyword):
+			pending = nil
+			backgrounds = append(backgrounds, len(f.Shared))
+			f.Shared = append(f.Shared, Block{n + 1, n + 1})
+			starts = append(starts, n+1)
 		case isScenario(line):
-			f.add(n+1, pending, featureTags, ruleTags)
+			f.add(first, n+1, pending, featureTags, ruleTags)
+			starts = append(starts, first)
 			pending = nil
 		case line != "" && !strings.HasPrefix(line, "#"):
-			// A step, a table, Background, Examples: tags before one belong
-			// to no scenario.
+			// A step, a table, Examples: tags before one belong to no
+			// scenario.
 			pending = nil
 		}
+	}
+	// Each scenario, and the Background, runs to the line before what comes
+	// next, less the blank and comment lines at its end.
+	end := func(from int) int {
+		last := len(lines)
+		for _, s := range starts {
+			if s > from {
+				last = s - 1
+				break
+			}
+		}
+		for last > from && (lines[last-1] == "" || strings.HasPrefix(lines[last-1], "#")) {
+			last--
+		}
+		return last
+	}
+	for i := range f.Scenarios {
+		f.Scenarios[i].End = end(f.Scenarios[i].Start)
+	}
+	for _, b := range backgrounds {
+		f.Shared[b].To = end(f.Shared[b].From)
 	}
 	return f
 }
 
-func (f *Feature) add(line int, own, feature, rule []string) {
+func (f *Feature) add(start, line int, own, feature, rule []string) {
 	all := append(append(append([]string{}, feature...), rule...), own...)
-	scenario := Scenario{Line: line, Live: true, Tags: all}
+	scenario := Scenario{Start: start, Line: line, Live: true, Tags: all}
 	for _, tag := range all {
 		if tag == wip {
 			scenario.Live = false

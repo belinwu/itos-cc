@@ -83,9 +83,12 @@ func TestCheckNeedsADirectiveTestInEachPackageOnlyWithNoFeatureFile(t *testing.T
 }
 
 type language struct {
-	applies  bool
-	packages []domain.Package
-	err      error
+	applies      bool
+	packages     []domain.Package
+	err          error
+	impacts      map[string]domain.Impact
+	importers    map[string][]string
+	importersErr error
 }
 
 func (language) Name() string { return "Go" }
@@ -116,16 +119,11 @@ func (language) Test(value string) (domain.TestRef, bool) {
 	pkg, name, ok := strings.Cut(value, " ")
 	return domain.TestRef{Package: pkg, Name: name}, ok
 }
-func (language) Read(line string) domain.Mentions {
-	line = strings.TrimSpace(line)
-	if strings.HasPrefix(line, "run ") {
-		return domain.Mentions{Tests: []domain.TestRef{{Package: strings.TrimPrefix(line, "run ")}}}
-	}
-	if strings.HasPrefix(line, "bad ") {
-		return domain.Mentions{Unread: 2}
-	}
-	return domain.Mentions{}
+func (l language) Impact(change domain.Change) domain.Impact { return l.impacts[change.Path] }
+func (l language) Importers(context.Context) (map[string][]string, error) {
+	return l.importers, l.importersErr
 }
+func (language) Global(name string) bool  { return name == "go.mod" }
 func (language) ScenarioTemplate() string { return "scenarios {tags} {report}" }
 func (language) Scenarios(template string, tags, ids []string, report string) string {
 	return template + " " + strings.Join(tags, "+") + " " + strings.Join(ids, "+") + " " + report

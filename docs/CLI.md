@@ -159,7 +159,6 @@ output of the commands it runs passes as it is.
 | `plan.args`                  | 80   | tests plan | none |
 | `plan.bad-rev`               | 80   | tests plan | `rev` (TO) |
 | `plan.no-git`                | 82   | tests plan | none |
-| `plan.unreadable`            | 80   | tests plan | `file` (the issue file) |
 | `plan.no-language`           | 80   | tests plan | none |
 | `config.invalid`             | 80   | crap, dry, units, tests plan, mutation run, mutation list, mutation check, mutation sample, mutation except, mutation show | `file`, and `key` for an `exclude` or `mutation.copy` glob (`exclude[1]`, `mutation.copy[0]`) |
 | `exception.no-survivor`      | 80   | mutation except | `file`, `line`, `column`                                   |

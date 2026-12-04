@@ -21,8 +21,12 @@ func (fakeLanguage) Packages(context.Context, domain.Files) ([]domain.Package, b
 	return []domain.Package{{Name: "./a", Tests: []string{"TestA"}}}, true, nil
 }
 func (fakeLanguage) Test(string) (domain.TestRef, bool) { return domain.TestRef{}, false }
-func (fakeLanguage) Read(string) domain.Mentions        { return domain.Mentions{} }
-func (fakeLanguage) ScenarioTemplate() string           { return "scenarios {tags} {report}" }
+func (fakeLanguage) Impact(domain.Change) domain.Impact { return domain.Impact{} }
+func (fakeLanguage) Importers(context.Context) (map[string][]string, error) {
+	return nil, nil
+}
+func (fakeLanguage) Global(string) bool       { return false }
+func (fakeLanguage) ScenarioTemplate() string { return "scenarios {tags} {report}" }
 func (fakeLanguage) Scenarios(template string, _, _ []string, report string) string {
 	return strings.ReplaceAll(template, "{report}", report)
 }
@@ -30,11 +34,16 @@ func (fakeLanguage) Unit([]domain.UnitTest) string { return "unit" }
 
 type history struct {
 	commits []domain.Commit
+	changes []domain.Change
 	err     error
 }
 
 func (h history) Commits(context.Context, string, string) ([]domain.Commit, error) {
 	return h.commits, h.err
+}
+
+func (h history) Diff(context.Context, string, string) ([]domain.Change, error) {
+	return h.changes, h.err
 }
 
 func runPlan(t *testing.T, files domain.Files, languages []domain.Language, h domain.History, c Plan) (code int, stdout, stderr string) {
@@ -94,7 +103,6 @@ func TestPlanWordsEachWayItFailsAsAProblemWithItsExit(t *testing.T) {
 		{"no shards", planFiles, languages, history{}, with(func(c *Plan) { c.Shards = 0 }), cli.CodeUsage, "plan.args"},
 		{"bad TO", planFiles, languages, history{err: domain.ErrTo}, base, cli.CodeUsage, "plan.bad-rev"},
 		{"no repository", planFiles, languages, history{err: domain.ErrNoRepository}, base, cli.CodeEnvironment, "plan.no-git"},
-		{"no issue", planFiles, languages, history{}, with(func(c *Plan) { c.Issue = []string{"gone.md"} }), cli.CodeUsage, "plan.unreadable"},
 		{"no language", planFiles, nil, history{}, base, cli.CodeUsage, "plan.no-language"},
 		{"bad timings", porttest.Files{"t.json": "x"}, languages, history{}, with(func(c *Plan) { c.Timings = "t.json" }), cli.CodeUsage, "timings.invalid"},
 		{"bad config", porttest.Files{"itos-cc.yaml": "tests: ["}, languages, history{}, base, cli.CodeUsage, "config.invalid"},
