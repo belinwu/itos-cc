@@ -6928,8 +6928,8 @@ items:
   - id: slice-89
     title: dry reports repeated and near-duplicate step text in feature files
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: []
     kind: slice
     why: >
