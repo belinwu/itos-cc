@@ -6984,8 +6984,8 @@ items:
   - id: slice-92
     title: "tests plan reads only git: no --issue, and the range's diff selects the tests it reaches"
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: []
     kind: slice
     why: >
