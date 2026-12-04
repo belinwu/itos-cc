@@ -427,3 +427,227 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     When I run "itos-cc help tests smoke"
     Then it exits with code 0
     And its standard output says "check  hold the smoke file"
+
+  @slice-86 @wip
+  Scenario: plan --full plans every live scenario and every package
+    Given a Go project of a cart feature and two packages
+    When I run "itos-cc tests plan --full --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to true
+    And its JSON output has "reasons" equal to []
+    And its JSON output has "jobs.0.name" equal to "go-scenarios-1"
+    And its JSON output has "jobs.0.kind" equal to "scenarios"
+    And its JSON output has "jobs.0.shard.of" equal to 1
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.0.scenarios.3" equal to null
+    And its JSON output has "jobs.0.report" equal to "go-scenarios-1.cucumber.json"
+    And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@ID-CART-01,@ID-CART-02,@ID-CART-03' -godog.format=cucumber:go-scenarios-1.cucumber.json"
+    And its JSON output has "jobs.1.name" equal to "go-unit-1"
+    And its JSON output has "jobs.1.tests.0.package" equal to "./billing"
+    And its JSON output has "jobs.1.tests.0.name" equal to ""
+    And its JSON output has "jobs.1.command" equal to "go test ./billing && go test ./tax"
+    When I run "itos-cc tests plan --full"
+    Then it exits with code 0
+    And its standard output says "go-scenarios-1: go test ./features -godog.tags='@ID-CART-01,@ID-CART-02,@ID-CART-03'"
+    And its standard output says "go-unit-1: go test ./billing && go test ./tax"
+
+  @slice-86 @wip
+  Scenario: Without a trailer or an issue the plan is the smoke set
+    Given a Go project of a cart feature and two packages
+    And everything is committed with the message:
+      """
+      docs: say hello
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.0.scenarios.0.id" equal to "@ID-CART-01"
+    And its JSON output has "jobs.0.scenarios.0.file" equal to "cart.feature"
+    And its JSON output has "jobs.0.scenarios.0.sources.0" equal to "smoke"
+    And its JSON output has "jobs.0.scenarios.1" equal to null
+    And its JSON output has "jobs.1.tests.0.name" equal to "TestInvoiceTotal"
+    And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$'"
+    And its JSON output has "jobs.2" equal to null
+
+  @slice-86 @wip
+  Scenario: Scenarios and Test trailers name tests, their commit as the source
+    Given a Go project of a cart feature and two packages
+    And everything is committed with the message:
+      """
+      feat: empty the cart
+
+      Scenarios: ID-CART-03, @ID-CART-02
+      Test: ./tax TestRate
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-02"
+    And its JSON output has "jobs.0.scenarios.1.sources.0" matching "^trailer [0-9a-f]{8}$"
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@ID-CART-01,@ID-CART-02,@ID-CART-03' -godog.format=cucumber:go-scenarios-1.cucumber.json"
+    And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$' && go test ./tax -run '^(TestRate)$'"
+    And its JSON output has "jobs.1.tests.1.sources.0" matching "^trailer [0-9a-f]{8}$"
+
+  @slice-86 @wip
+  Scenario: A Done when line is read as a shell reads it
+    Given a Go project of a cart feature and two packages
+    And "issue-12.md" holds:
+      """
+      ## Done when
+
+      - `env CGO_ENABLED=0 go test ./billing -run '^TestRefund$' > out.txt 2>&1`
+      - `sh -c 'go test ./tax -run TestRate && go test ./cart'`
+      - `go test ./features -godog.tags=@ID-CART-02`
+      - Scenarios @ID-CART-03
+
+      ## Notes
+
+      go test ./ignored
+      """
+    And everything is committed with the message:
+      """
+      docs: nothing to run
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --issue issue-12.md --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-02"
+    And its JSON output has "jobs.0.scenarios.1.sources.0" equal to "issue issue-12.md"
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal|TestRefund)$' && go test ./cart && go test ./tax -run '^(TestRate)$'"
+    And its JSON output has "jobs.1.tests.1.package" equal to "./cart"
+    And its JSON output has "jobs.1.tests.1.name" equal to ""
+
+  @slice-86 @wip
+  Scenario: A Done when line is read inside $(...) and after commas
+    Given a Go project of a cart feature and two packages
+    And "issue-13.md" holds:
+      """
+      Done when: `go test ./tax -run TestRate`, `out=$(go test ./billing -run TestRefund)`, go test ./cart -run TestAdd, go test ./pay
+      """
+    And everything is committed with the message:
+      """
+      docs: nothing to run
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --issue issue-13.md --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal|TestRefund)$' && go test ./cart -run '^(TestAdd)$' && go test ./pay && go test ./tax -run '^(TestRate)$'"
+
+  @slice-86 @wip
+  Scenario: A Done when line the plan cannot read plans the full suite
+    Given a Go project of a cart feature and two packages
+    And "issue-14.md" holds:
+      """
+      ## Done when
+
+      - go test ./billing -run 'TestRefund
+      """
+    And everything is committed with the message:
+      """
+      docs: nothing to run
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --issue issue-14.md --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to true
+    And its JSON output has "reasons.0" matching "issue-14.md.*go test"
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.1.command" equal to "go test ./billing && go test ./tax"
+
+  @slice-86 @wip
+  Scenario: An ID that is no live scenario plans the full suite
+    Given a Go project of a cart feature and two packages
+    And everything is committed with the message:
+      """
+      feat: save the cart
+
+      Scenarios: ID-CART-04, ID-CART-99
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to true
+    And its JSON output has "reasons.0" matching "@ID-CART-04 is no live scenario"
+    And its JSON output has "reasons.1" matching "@ID-CART-99 is no live scenario"
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
+
+  @slice-86 @wip
+  Scenario: An unreadable FROM plans the full suite, an unreadable TO fails
+    Given a Go project of a cart feature and two packages
+    When I run "itos-cc tests plan 0000000000000000000000000000000000000000 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to true
+    And its JSON output has "reasons.0" matching "0000000000000000000000000000000000000000 is no commit"
+    And its JSON output has "jobs.0.name" equal to "go-scenarios-1"
+    When I run "itos-cc tests plan HEAD nope --json"
+    Then it exits with code 80
+    And its problems in --json are:
+      | rule          | exit |
+      | plan.bad-rev  | 80   |
+
+  @slice-86 @wip
+  Scenario: --full with --shards 2 balances the jobs by a timings file
+    Given a Go project of a cart feature and two packages
+    And "times.json" holds:
+      """
+      {"schema": 1, "go": {"scenarios": {"@ID-CART-01": 4, "@ID-CART-02": 6}, "packages": {"./billing": 3, "./tax": 1}}}
+      """
+    When I run "itos-cc tests plan --full --shards 2 --timings times.json --json"
+    Then it exits with code 0
+    And its JSON output has "jobs.0.name" equal to "go-scenarios-1"
+    And its JSON output has "jobs.0.shard.index" equal to 1
+    And its JSON output has "jobs.0.shard.of" equal to 2
+    And its JSON output has "jobs.0.scenarios.0.id" equal to "@ID-CART-02"
+    And its JSON output has "jobs.0.scenarios.1" equal to null
+    And its JSON output has "jobs.1.name" equal to "go-scenarios-2"
+    And its JSON output has "jobs.1.scenarios.0.id" equal to "@ID-CART-01"
+    And its JSON output has "jobs.1.scenarios.1.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.2.name" equal to "go-unit-1"
+    And its JSON output has "jobs.2.command" equal to "go test ./billing"
+    And its JSON output has "jobs.3.name" equal to "go-unit-2"
+    And its JSON output has "jobs.3.command" equal to "go test ./tax"
+
+  @slice-86 @wip
+  Scenario: A timings file that is not there balances the shards by count
+    Given a Go project of a cart feature and two packages
+    When I run "itos-cc tests plan --full --shards 2 --timings gone.json --json"
+    Then it exits with code 0
+    And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.1.scenarios.0.id" equal to "@ID-CART-02"
+    And "bad.json" holds:
+      """
+      not timings
+      """
+    When I run "itos-cc tests plan --full --timings bad.json --json"
+    Then it exits with code 80
+    And its problems in --json are:
+      | rule             | exit |
+      | timings.invalid  | 80   |
+
+  @slice-86 @wip
+  Scenario: itos-cc.yaml can override the scenario command template
+    Given a Go project of a cart feature and two packages
+    And "itos-cc.yaml" holds:
+      """
+      tests:
+        go:
+          scenarios: make scenarios IDS="{ids}" TAGS={tags} OUT={report}
+      """
+    When I run "itos-cc tests plan --full --json"
+    Then it exits with code 0
+    And its JSON output has "jobs.0.command" equal to "make scenarios IDS=\"ID-CART-01 ID-CART-02 ID-CART-03\" TAGS='@ID-CART-01,@ID-CART-02,@ID-CART-03' OUT=go-scenarios-1.cucumber.json"
+    And its JSON output has "jobs.0.report" equal to "go-scenarios-1.cucumber.json"
+
+  @slice-86 @wip
+  Scenario: tests plan needs a range or --full, and its help is its own
+    When I run "itos-cc tests plan --json"
+    Then it exits with code 80
+    And its problems in --json are:
+      | rule       | exit |
+      | plan.args  | 80   |
+    When I run "itos-cc help tests plan"
+    Then it exits with code 0
+    And its standard output says "usage: itos-cc tests plan [options]"
+    And its standard output says "--shards N"
+    And its standard output says "--timings FILE"
+    And its standard output says "plan.bad-rev"
