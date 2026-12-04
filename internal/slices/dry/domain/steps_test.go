@@ -87,7 +87,7 @@ const sequenceFeature = `Feature: Cart
     Then I stop
 `
 
-func TestARepeatedSequenceIsReportedOnceAtItsLongest(t *testing.T) {
+func TestARunIsReportedBesideALongerOneOnlyWhenItRepeatsMoreOften(t *testing.T) {
 	got := FindSteps([]FeatureText{feature("c.feature", sequenceFeature)}, nil, 0.82)
 	want := []StepSequence{
 		{
@@ -95,12 +95,29 @@ func TestARepeatedSequenceIsReportedOnceAtItsLongest(t *testing.T) {
 			Places: []Place{{File: "c.feature", Scenario: 5, StartLine: 6, EndLine: 9}, {File: "c.feature", Scenario: 11, StartLine: 12, EndLine: 15}},
 		},
 		{
-			Steps:  []string{"I log in as <_>", "I open the cart", "I add <_> apples"},
-			Places: []Place{{File: "c.feature", Scenario: 22, StartLine: 23, EndLine: 25}},
+			Steps:      []string{"I log in as <_>", "I open the cart", "I add <_> apples"},
+			Places:     []Place{{File: "c.feature", Scenario: 5, StartLine: 6, EndLine: 8}, {File: "c.feature", Scenario: 11, StartLine: 12, EndLine: 14}, {File: "c.feature", Scenario: 20, StartLine: 21, EndLine: 23}},
+			Background: true,
 		},
 	}
-	if len(got.Sequences) != 1 || !reflect.DeepEqual(got.Sequences[0], want[0]) {
-		t.Errorf("Sequences = %+v, want %+v", got.Sequences, want[:1])
+	if !reflect.DeepEqual(got.Sequences, want) {
+		t.Errorf("Sequences = %+v, want %+v", got.Sequences, want)
+	}
+}
+
+func TestARunOnlyInsideALongerRepeatedRunIsQuiet(t *testing.T) {
+	text := "Feature: F\n  Scenario: A\n    Given a b\n    And c d\n    And e f\n    And g h\n  Scenario: B\n    Given a b\n    And c d\n    And e f\n    And g h\n"
+	got := FindSteps([]FeatureText{feature("f.feature", text)}, nil, 0.82)
+	if len(got.Sequences) != 1 || len(got.Sequences[0].Steps) != 4 || !got.Sequences[0].Background {
+		t.Errorf("Sequences = %+v, want the 4-step run alone", got.Sequences)
+	}
+}
+
+func TestARunIsNoBackgroundCandidateWhenAScenarioOfItsFileStartsElsewhere(t *testing.T) {
+	text := "Feature: F\n  Scenario: A\n    Given a b\n    And c d\n    And e f\n  Scenario: B\n    Given a b\n    And c d\n    And e f\n  Scenario: C\n    Given x y\n"
+	got := FindSteps([]FeatureText{feature("f.feature", text)}, nil, 0.82)
+	if len(got.Sequences) != 1 || got.Sequences[0].Background {
+		t.Errorf("Sequences = %+v, want one that is no Background candidate", got.Sequences)
 	}
 }
 
@@ -121,10 +138,14 @@ func TestFocusKeepsFindingsWithAUseInAFocusFile(t *testing.T) {
 	}
 }
 
-func TestAFileGherkinRefusesHoldsNoStep(t *testing.T) {
+func TestAFileGherkinRefusesHoldsNoStepAndIsListedUnparsed(t *testing.T) {
 	files := []FeatureText{feature("bad.feature", "not gherkin\n"), feature("empty.feature", "# nothing\n")}
-	if got := FindSteps(files, nil, 0.82); len(got.Similar) != 0 || len(got.Sequences) != 0 {
+	got := FindSteps(files, nil, 0.82)
+	if len(got.Similar) != 0 || len(got.Sequences) != 0 || len(got.Unparsed) != 1 || got.Unparsed[0].File != "bad.feature" || got.Unparsed[0].Message == "" {
 		t.Errorf("FindSteps = %+v", got)
+	}
+	if got := FindSteps(files, map[string]bool{"other.feature": true}, 0.82); len(got.Unparsed) != 0 {
+		t.Errorf("focus elsewhere lists %+v", got.Unparsed)
 	}
 }
 

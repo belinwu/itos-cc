@@ -2,10 +2,10 @@ package domain
 
 import (
 	"bytes"
-	"fmt"
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	gherkin "github.com/cucumber/gherkin/go/v42"
@@ -60,17 +60,33 @@ type Place struct {
 type StepSequence struct {
 	Steps  []string `json:"steps"`
 	Places []Place  `json:"places"`
+	// Background is whether every scenario of one feature file starts with
+	// the sequence, so that file could hold it as a Background.
+	Background bool `json:"background"`
+}
+
+// Unparsed is a feature file the Gherkin parser refuses, with its message.
+type Unparsed struct {
+	File    string `json:"file"`
+	Message string `json:"message"`
 }
 
 // Steps is what dry finds in the step text of feature files.
 type Steps struct {
 	Similar   []SimilarSteps `json:"similar"`
 	Sequences []StepSequence `json:"sequences"`
+	// Unparsed are the feature files that were not read; dry reports each
+	// as a problem, not as part of the steps it prints.
+	Unparsed []Unparsed `json:"unparsed,omitempty"`
 }
 
 // Renamed is s with each file named by name.
 func (s Steps) Renamed(name func(file string) string) Steps {
 	out := Steps{Similar: []SimilarSteps{}, Sequences: []StepSequence{}}
+	for _, u := range s.Unparsed {
+		u.File = name(u.File)
+		out.Unparsed = append(out.Unparsed, u)
+	}
 	for _, g := range s.Similar {
 		texts := make([]StepText, 0, len(g.Texts))
 		for _, t := range g.Texts {
@@ -165,16 +181,21 @@ type scenario struct {
 type read struct {
 	uses      []StepUse
 	scenarios []scenario
+	unparsed  []Unparsed
 }
 
 // readSteps parses the feature files and lists every step with the
 // scenarios, background steps counted as uses but never as a scenario's.
-// A file the Gherkin parser refuses holds no step.
+// A file the Gherkin parser refuses holds no step, and is listed as unparsed.
 func readSteps(features []FeatureText) read {
 	var r read
 	for _, f := range features {
 		doc, err := gherkin.ParseGherkinDocument(bytes.NewReader(f.Text), (&messages.Incrementing{}).NewId)
-		if err != nil || doc.Feature == nil {
+		if err != nil {
+			r.unparsed = append(r.unparsed, Unparsed{File: f.File, Message: err.Error()})
+			continue
+		}
+		if doc.Feature == nil {
 			continue
 		}
 		for _, child := range doc.Feature.Children {
@@ -222,10 +243,16 @@ func (r *read) add(file string, line int, steps []*messages.Step, isScenario boo
 // every feature file. Identical text used again is never reported.
 func FindSteps(features []FeatureText, focus map[string]bool, threshold float64) Steps {
 	r := readSteps(features)
-	return Steps{
+	steps := Steps{
 		Similar:   similarSteps(r.uses, focus, threshold),
 		Sequences: sequences(r.scenarios, focus),
 	}
+	for _, u := range r.unparsed {
+		if inFocus(focus, u.File) {
+			steps.Unparsed = append(steps.Unparsed, u)
+		}
+	}
+	return steps
 }
 
 func inFocus(focus map[string]bool, file string) bool { return len(focus) == 0 || focus[file] }
@@ -316,83 +343,139 @@ func similarSteps(uses []StepUse, focus map[string]bool, threshold float64) []Si
 	return out
 }
 
-// sequences are the runs of MinRun or more consecutive steps, written alike
-// in two or more scenarios, longest first. A run inside a longer one that
-// repeats in the same places is part of it, so it is not reported again.
-func sequences(scenarios []scenario, focus map[string]bool) []StepSequence {
-	longest := 0
-	for _, s := range scenarios {
-		longest = max(longest, len(s.norm))
+// window is where a run starts: a scenario's index and its first step's.
+type window struct{ scenario, start int }
+
+// grams are the n-grams of step IDs a scenario list holds, each with every
+// window it starts at, and how many scenarios hold it.
+type grams map[string][]window
+
+func (g grams) scenarios(key string) int {
+	count, last := 0, -1
+	for _, w := range g[key] {
+		if w.scenario != last {
+			count++
+			last = w.scenario
+		}
 	}
-	covered := map[string][]bool{}
-	for _, s := range scenarios {
-		covered[scenarioKey(s)] = make([]bool, len(s.norm))
+	return count
+}
+
+func gramKey(ids []int) string {
+	var b strings.Builder
+	for _, id := range ids {
+		b.WriteString(strconv.Itoa(id))
+		b.WriteByte(',')
+	}
+	return b.String()
+}
+
+// sequences are the closed repeats: the runs of MinRun or more consecutive
+// steps, written alike in two or more scenarios, unless a run one step
+// longer, to its left or right, is in as many scenarios. Each step text,
+// normalized, is an ID; every n-gram of IDs of a scenario is counted, from
+// MinRun up to the longest repeat. Longest first.
+func sequences(scenarios []scenario, focus map[string]bool) []StepSequence {
+	ids := map[string]int{}
+	list := make([][]int, len(scenarios))
+	for i, s := range scenarios {
+		for _, n := range s.norm {
+			id, ok := ids[n]
+			if !ok {
+				id = len(ids)
+				ids[n] = id
+			}
+			list[i] = append(list[i], id)
+		}
+	}
+	byLength := map[int]grams{}
+	longest := 0
+	for n := MinRun; ; n++ {
+		g := grams{}
+		for i, steps := range list {
+			for start := 0; start+n <= len(steps); start++ {
+				k := gramKey(steps[start : start+n])
+				g[k] = append(g[k], window{i, start})
+			}
+		}
+		repeated := false
+		for k := range g {
+			repeated = repeated || g.scenarios(k) >= 2
+		}
+		if !repeated {
+			break
+		}
+		byLength[n], longest = g, n
 	}
 	out := []StepSequence{}
-	for length := longest; length >= MinRun; length-- {
-		windows := map[string][]int{}
-		var keys []string
-		for i, s := range scenarios {
-			for start := 0; start+length <= len(s.norm); start++ {
-				if slices.Contains(covered[scenarioKey(s)][start:start+length], true) {
-					continue
-				}
-				k := strings.Join(s.norm[start:start+length], "\x00")
-				if _, ok := windows[k]; !ok {
-					keys = append(keys, k)
-				}
-				windows[k] = append(windows[k], i, start)
+	for n := longest; n >= MinRun; n-- {
+		g := byLength[n]
+		keys := make([]string, 0, len(g))
+		for k := range g {
+			if g.scenarios(k) >= 2 && !extended(g, byLength[n+1], list, k, n) {
+				keys = append(keys, k)
 			}
 		}
-		sort.Strings(keys)
+		var found []StepSequence
 		for _, k := range keys {
-			if q, ok := repeated(scenarios, windows[k], length, focus); ok {
-				for _, w := range chosenWindows(windows[k]) {
-					cov := covered[scenarioKey(scenarios[w[0]])]
-					for p := w[1]; p < w[1]+length; p++ {
-						cov[p] = true
-					}
-				}
-				out = append(out, q)
+			if q, ok := repeat(scenarios, g[k], n, focus); ok {
+				found = append(found, q)
 			}
 		}
+		sort.SliceStable(found, func(i, j int) bool {
+			return strings.Join(found[i].Steps, "\x00") < strings.Join(found[j].Steps, "\x00")
+		})
+		out = append(out, found...)
 	}
 	return out
 }
 
-func scenarioKey(s scenario) string { return fmt.Sprintf("%s\x00%09d", s.file, s.line) }
-
-// chosenWindows are the first window of a run in each scenario that holds
-// it, as scenario index and start pairs.
-func chosenWindows(found []int) [][2]int {
-	var out [][2]int
-	seen := map[int]bool{}
-	for n := 0; n < len(found); n += 2 {
-		if !seen[found[n]] {
-			seen[found[n]] = true
-			out = append(out, [2]int{found[n], found[n+1]})
+// extended is whether the n-gram k has an extension of one step, to its
+// left or right, held by as many scenarios as hold k.
+func extended(g, longer grams, list [][]int, k string, n int) bool {
+	want := g.scenarios(k)
+	for _, w := range g[k] {
+		steps := list[w.scenario]
+		if w.start > 0 && longer.scenarios(gramKey(steps[w.start-1:w.start+n])) == want {
+			return true
+		}
+		if w.start+n < len(steps) && longer.scenarios(gramKey(steps[w.start:w.start+n+1])) == want {
+			return true
 		}
 	}
-	return out
+	return false
 }
 
-// repeated is the sequence the windows found hold, when they are in two
-// scenarios or more and one is in a focus file.
-func repeated(scenarios []scenario, found []int, length int, focus map[string]bool) (StepSequence, bool) {
-	windows := chosenWindows(found)
-	if len(windows) < 2 {
-		return StepSequence{}, false
+// repeat is the sequence the windows of an n-gram hold, its first window in
+// each scenario, when one is in a focus file.
+func repeat(scenarios []scenario, found []window, n int, focus map[string]bool) (StepSequence, bool) {
+	var chosen []window
+	for _, w := range found {
+		if len(chosen) == 0 || chosen[len(chosen)-1].scenario != w.scenario {
+			chosen = append(chosen, w)
+		}
 	}
 	var q StepSequence
-	first := scenarios[windows[0][0]]
-	for _, u := range first.steps[windows[0][1] : windows[0][1]+length] {
+	first := scenarios[chosen[0].scenario]
+	for _, u := range first.steps[chosen[0].start : chosen[0].start+n] {
 		q.Steps = append(q.Steps, Normalize(u.Text))
 	}
 	reported := false
-	for _, w := range windows {
-		s := scenarios[w[0]]
-		q.Places = append(q.Places, Place{File: s.file, Scenario: s.line, StartLine: s.steps[w[1]].Line, EndLine: s.steps[w[1]+length-1].Line})
+	starting := map[string]int{}
+	for _, w := range chosen {
+		s := scenarios[w.scenario]
+		q.Places = append(q.Places, Place{File: s.file, Scenario: s.line, StartLine: s.steps[w.start].Line, EndLine: s.steps[w.start+n-1].Line})
 		reported = reported || inFocus(focus, s.file)
+		if w.start == 0 {
+			starting[s.file]++
+		}
+	}
+	perFile := map[string]int{}
+	for _, s := range scenarios {
+		perFile[s.file]++
+	}
+	for file, count := range starting {
+		q.Background = q.Background || (count > 1 && count == perFile[file])
 	}
 	sort.Slice(q.Places, func(i, j int) bool {
 		a, b := q.Places[i], q.Places[j]

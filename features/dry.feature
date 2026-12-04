@@ -248,6 +248,7 @@ Feature: Duplicate functions
         I add <_> apples
           cart.feature:3-5
           cart.feature:8-10
+        every scenario of one feature file starts with these steps: a Background candidate
       """
 
   @slice-89 @ID-DRY-23
@@ -279,7 +280,7 @@ Feature: Duplicate functions
   # scenario of one feature file starts with it ("background" in --json, a
   # note in the text), and a feature file that does not parse is the advisory
   # problem dry.feature.unparsed: dry still exits 0.
-  @slice-91 @wip
+  @slice-91 @ID-DRY-25
   Scenario: A run that repeats beyond its longer extension is reported beside it
     Given shop.feature repeats a 3-step run in three scenarios, two of which go on to a 4th step
     When I run "itos-cc dry"
@@ -302,7 +303,7 @@ Feature: Duplicate functions
         every scenario of one feature file starts with these steps: a Background candidate
       """
 
-  @slice-91 @wip
+  @slice-91 @ID-DRY-26
   Scenario: A run found only inside a longer repeated run stays quiet
     Given shop.feature repeats a 4-step run in two of three scenarios
     When I run "itos-cc dry"
@@ -317,14 +318,14 @@ Feature: Duplicate functions
           shop.feature:8-11
       """
 
-  @slice-91 @wip
+  @slice-91 @ID-DRY-27
   Scenario: A run every scenario of a feature file starts with is a Background candidate
     Given shop.feature repeats a 3-step run in three scenarios, two of which go on to a 4th step
     When I run "itos-cc dry --json"
     Then the "background" of the sequence of 3 steps is true
     And the "background" of the sequence of 4 steps is false
 
-  @slice-91 @wip
+  @slice-91 @ID-DRY-28
   Scenario: A feature file that does not parse is reported and dry still exits 0
     Given broken.feature is not a Gherkin file
     When I run "itos-cc dry --json"

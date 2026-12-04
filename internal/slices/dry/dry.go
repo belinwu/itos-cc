@@ -77,8 +77,12 @@ that score at least --threshold, by the words they share, once quoted values,
 numbers and <names> are written <_> (SIMILAR STEPS, each text with every
 file:line that uses it, so they can be merged into one step), and three or
 more consecutive steps repeated in two or more scenarios (REPEATED STEPS, a
-candidate for a Background or one higher-level step). The same text used
-again is normal and never reported. A project with no feature file prints
+candidate for a Background or one higher-level step), each run unless a run
+one step longer, to its left or right, repeats in as many scenarios, and with
+"background" true, and a note in the text, when every scenario of one feature
+file starts with it. The same text used again is normal and never reported. A
+feature file the Gherkin parser cannot read is the problem
+dry.feature.unparsed, advisory: dry still exits 0. A project with no feature file prints
 what it did before.
 
 With paths or --changed, those files are compared against every source under
@@ -97,12 +101,13 @@ worktree.`,
    project has feature files, "steps": {"similar": [{"min_score",
    "max_score", "texts": [{"text", "uses": [{"file", "line", "text"}]}]}],
    "sequences": [{"steps": [text], "places": [{"file", "scenario",
-   "start_line", "end_line"}]}]}`,
+   "start_line", "end_line"}], "background"}]}`,
 		Rules: []string{
 			"config.invalid  itos-cc.yaml cannot be read: file, and key for an exclude glob",
 			"at.bad-rev      --at names no commit of the repository: rev",
 			"at.no-git       --at outside a git repository",
 			"flags.conflict  --at with --changed: flag",
+			"dry.feature.unparsed  a feature file the Gherkin parser cannot read, reported with exit 0: file",
 		},
 		Exits: []cli.Exit{
 			{Code: 0, Meaning: "success, duplicates or not"},
@@ -490,15 +495,19 @@ func (c CLI) Run(ctx context.Context, ui *cli.UI, h Handler) int {
 		out.Groups = groups
 	}
 	out.Steps = stepsRenamed(found.Steps, func(path string) string { return ui.Show(path).System() })
+	unparsed := unparsedProblems(out.Steps)
+	if out.Steps != nil {
+		out.Steps.Unparsed = nil
+	}
 	if err != nil {
-		return ui.Emit(c.JSON, out, ui.Problems(err))
+		return ui.Emit(c.JSON, out, append(ui.Problems(err), unparsed...))
 	}
 	if found.Excluded > 0 {
 		ui.Line(fmt.Sprintf("%d sources left out by exclude in itos-cc.yaml", found.Excluded))
 	}
 	if found.NoSources {
 		ui.Line("no source files to check")
-		return ui.Emit(c.JSON, out, nil)
+		return ui.Emit(c.JSON, out, unparsed)
 	}
 	if !c.JSON {
 		for _, g := range found.Groups {
@@ -513,7 +522,23 @@ func (c CLI) Run(ctx context.Context, ui *cli.UI, h Handler) int {
 		}
 		c.printSteps(ui, found.Steps)
 	}
-	return ui.Emit(c.JSON, out, nil)
+	return ui.Emit(c.JSON, out, unparsed)
+}
+
+// unparsedProblems are the feature files steps lists as unparsed, each an
+// advisory dry.feature.unparsed: dry still exits 0.
+func unparsedProblems(steps *domain.Steps) []*cli.Problem {
+	if steps == nil {
+		return nil
+	}
+	var problems []*cli.Problem
+	for _, u := range steps.Unparsed {
+		p := cli.NewProblem(cli.CodeNo, "dry.feature.unparsed", u.File+": the Gherkin parser cannot read it: "+u.Message,
+			"Fix the feature file so its steps can be compared.").With("file", u.File)
+		p.Advisory = true
+		problems = append(problems, p)
+	}
+	return problems
 }
 
 // printSteps prints what the feature files' step text holds: each group of
@@ -542,6 +567,9 @@ func (CLI) printSteps(ui *cli.UI, steps *domain.Steps) {
 		}
 		for _, p := range q.Places {
 			_, _ = fmt.Fprintf(ui.Stdout, "    %s:%d-%d\n", ui.Show(p.File), p.StartLine, p.EndLine)
+		}
+		if q.Background {
+			_, _ = fmt.Fprintln(ui.Stdout, "  every scenario of one feature file starts with these steps: a Background candidate")
 		}
 	}
 }
