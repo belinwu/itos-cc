@@ -6929,17 +6929,9 @@ items:
     title: dry reports repeated and near-duplicate step text in feature files
     phase: 1
     owner: donvargax
-    status: doing
+    status: done
     depends_on: []
     kind: slice
-    why: >
-      Was dry-gherkin-steps.
-      From the survey of Uncle Bob's tools (2026-12-03, read-only).
-      unclebob/Acceptance-Pipeline-Specification (accaa33) has a report-only checker for repeated,
-      near-duplicate and possibly synonymous Gherkin step text, so an agent can normalise steps and
-      prune the feature files. itos-cc dry reads source functions only, and scrap-gherkin is about
-      scrap. Steps are the duplication agents add most when they write scenarios. See
-      docs/upstream.md.
   - id: graph-dependency-rule
     title: graph marks a dependency that points from a higher level to a lower one
     phase: 1
