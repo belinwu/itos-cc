@@ -6988,16 +6988,10 @@ items:
     status: done
     depends_on: []
     kind: slice
-  - id: smoke-yaml-to-tags
+  - id: T-254
     title: itos-cc's own smoke set moves from features/smoke.yaml to @smoke tags
     phase: 1
     owner: null
     status: todo
     depends_on: []
-    kind: idea
-    why: >
-      The person, 2026-12-03: the smoke set is marked where the test lives. itos v8.50.0 (itos#103)
-      reads it from a tag. Pin itos 8.50.0 (itos upgrade), switch itos.yaml's tests.scenario.smoke
-      to the tag form, tag the scenario each entry of features/smoke.yaml names @smoke (a comment
-      above the tag keeps its why), and delete features/smoke.yaml, so itos's gate and itos-cc tests
-      smoke check read the same tags and there is one source.
+    kind: task
