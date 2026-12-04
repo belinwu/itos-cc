@@ -6991,7 +6991,7 @@ items:
   - id: T-254
     title: itos-cc's own smoke set moves from features/smoke.yaml to @smoke tags
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: []
     kind: task
