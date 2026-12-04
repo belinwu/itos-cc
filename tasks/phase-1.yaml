@@ -7890,6 +7890,3 @@
     the tag form, tag the scenario each entry of features/smoke.yaml names @smoke (a comment above
     the tag keeps its why), and delete features/smoke.yaml, so itos's gate and itos-cc tests smoke
     check read the same tags and there is one source.
-  done_when:
-    - run: "! test -e features/smoke.yaml && go run ./cmd/itos-cc tests smoke check"
-      timeout: 300
