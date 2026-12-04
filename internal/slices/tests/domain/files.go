@@ -68,7 +68,7 @@ type Language interface {
 // Package is a unit of the language's tests: Name as the plan names it
 // (Go's, a ./ path), and the Tests it holds, sorted. Smoke are those of them
 // the language marks as the smoke set (Go's: the doc comment line
-// //itos-cc:smoke), sorted.
+// //itoscc:smoke), sorted.
 type Package struct {
 	Name  string
 	Tests []string

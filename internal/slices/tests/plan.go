@@ -40,7 +40,7 @@ smoke set, and the tests the range FROM..TO names in three places.
     redirections. A package with -run gives unit tests, a package alone the
     whole package, and ./features with -godog.tags or -scenarios scenario IDs;
   - the smoke set: every live scenario tagged @smoke (--smoke-tag) and every Go
-    test whose doc comment holds the line //itos-cc:smoke. No file lists it.
+    test whose doc comment holds the line //itoscc:smoke. No file lists it.
 
 The plan is the full suite, with a reason for each cause, when FROM is no
 commit git can read (a new branch's all-zero SHA, a rev outside the clone), a

@@ -90,7 +90,7 @@ func (w *world) jsonAt(path string) (any, error) {
 func testsCartProject(w *world) error {
 	files := [][2]string{
 		{"go.mod", "module example.com/shop\n\ngo 1.22\n"},
-		{"billing/billing_test.go", "package billing\n\nimport \"testing\"\n\n//itos-cc:smoke\nfunc TestInvoiceTotal(t *testing.T) {}\n\nfunc TestRefund(t *testing.T) {}\n"},
+		{"billing/billing_test.go", "package billing\n\nimport \"testing\"\n\n//itoscc:smoke\nfunc TestInvoiceTotal(t *testing.T) {}\n\nfunc TestRefund(t *testing.T) {}\n"},
 		{"tax/tax_test.go", "package tax\n\nimport \"testing\"\n\nfunc TestRate(t *testing.T) {}\n"},
 		{"features/cart.feature", "Feature: Cart\n\n  @ID-CART-01 @smoke\n  Scenario: Adding an item\n    When I add an item\n\n  @ID-CART-02\n  Scenario: Removing an item\n    When I remove an item\n\n  @ID-CART-03\n  Scenario: Emptying the cart\n    When I empty the cart\n\n  @ID-CART-04 @wip\n  Scenario: Saving the cart\n    When I save the cart\n"},
 	}

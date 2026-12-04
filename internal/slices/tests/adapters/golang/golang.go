@@ -116,7 +116,7 @@ func isTest(fn *ast.FuncDecl) bool {
 
 // SmokeDirective is the line of a Test function's doc comment that puts it in
 // the smoke set.
-const SmokeDirective = "//itos-cc:smoke"
+const SmokeDirective = "//itoscc:smoke"
 
 // SmokeTests are the Test functions of a _test.go file's text whose doc
 // comment holds a line that is SmokeDirective, as Go's own directives are

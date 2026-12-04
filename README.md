@@ -1376,7 +1376,7 @@ and the problems.
 `itos-cc tests plan FROM TO [--issue FILE]... [--shards N] [--timings FILE]`
 plans the tests a change runs: the smoke set (every live `@smoke` scenario, or
 the tag of `--smoke-tag`, and every Go test whose doc comment holds the line
-`//itos-cc:smoke`; no file lists it), plus the tests named by the
+`//itoscc:smoke`; no file lists it), plus the tests named by the
 `Scenarios:` and `Test: <package> <TestName>` trailers of the commits in
 FROM..TO and by the Done when section of each `--issue` file (scenario IDs,
 and `go test` commands read with a shell parser, inside `env`, `sh -c`, `$(...)`,
