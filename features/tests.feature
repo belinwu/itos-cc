@@ -555,3 +555,57 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     When I run "itos-cc tests smoke check --help"
     Then it exits with code 0
     And its standard output says "usage: itos-cc tests smoke check [options]"
+
+  @slice-90 @wip
+  Scenario: --full splits a package with per-test times across shards, with a catch-all for the untimed tests
+    Given a Go project of a cart feature and two packages
+    And "billing/extra_test.go" holds:
+      """
+      package billing
+
+      import "testing"
+
+      func TestExtra(t *testing.T) {}
+      """
+    And "times.json" holds:
+      """
+      {"schema": 1, "go": {"unit": {"./billing TestInvoiceTotal": 900, "./billing TestRefund": 900}, "packages": {"./tax": 1}}}
+      """
+    When I run "itos-cc tests plan --full --shards 2 --timings times.json --json"
+    Then it exits with code 0
+    And its JSON output has "jobs.2.name" equal to "go-unit-1"
+    And its JSON output has "jobs.2.tests.0.package" equal to "./billing"
+    And its JSON output has "jobs.2.tests.0.name" equal to ""
+    And its JSON output has "jobs.2.tests.0.except.0" equal to "TestInvoiceTotal"
+    And its JSON output has "jobs.2.tests.0.except.1" equal to "TestRefund"
+    And its JSON output has "jobs.2.tests.0.weight" equal to 900
+    And its JSON output has "jobs.2.tests.1.name" equal to "TestRefund"
+    And its JSON output has "jobs.2.tests.1.weight" equal to 900
+    And its JSON output has "jobs.2.weight" equal to 1800
+    And its JSON output has "jobs.2.command" equal to "go test ./billing -run '^(TestRefund)$' && go test ./billing -skip '^(TestInvoiceTotal|TestRefund)$'"
+    And its JSON output has "jobs.3.name" equal to "go-unit-2"
+    And its JSON output has "jobs.3.tests.0.name" equal to "TestInvoiceTotal"
+    And its JSON output has "jobs.3.tests.0.weight" equal to 900
+    And its JSON output has "jobs.3.tests.1.package" equal to "./tax"
+    And its JSON output has "jobs.3.tests.1.name" equal to ""
+    And its JSON output has "jobs.3.tests.1.weight" equal to 1
+    And its JSON output has "jobs.3.weight" equal to 901
+    And its JSON output has "jobs.3.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$' && go test ./tax"
+    And its JSON output has "jobs.4" equal to null
+
+  @slice-90 @wip
+  Scenario: A package with no per-test times stays one unit and a fully timed one needs no catch-all
+    Given a Go project of a cart feature and two packages
+    And "times.json" holds:
+      """
+      {"schema": 1, "go": {"unit": {"./tax TestRate": 3}, "packages": {"./billing": 7}}}
+      """
+    When I run "itos-cc tests plan --full --shards 2 --timings times.json --json"
+    Then it exits with code 0
+    And its JSON output has "jobs.2.tests.0.package" equal to "./billing"
+    And its JSON output has "jobs.2.tests.0.name" equal to ""
+    And its JSON output has "jobs.2.tests.0.weight" equal to 7
+    And its JSON output has "jobs.2.tests.1" equal to null
+    And its JSON output has "jobs.2.weight" equal to 7
+    And its JSON output has "jobs.2.command" equal to "go test ./billing"
+    And its JSON output has "jobs.3.command" equal to "go test ./tax -run '^(TestRate)$'"

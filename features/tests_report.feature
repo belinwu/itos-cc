@@ -205,3 +205,34 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
     When I run "itos-cc tests report missing.json"
     Then it exits with code 80
     And the problem is "report.unreadable", with file "missing.json"
+
+  @slice-90 @wip
+  Scenario: --timings keys per-test times by top-level test, a subtest's time staying in its parent
+    Given "go.mod" holds:
+      """
+      module example.com/m
+      """
+    And "timings.json" holds:
+      """
+      {"schema": 1}
+      """
+    And "unit.json" holds:
+      """
+      {"Action":"run","Package":"example.com/m/internal/billing","Test":"TestParent"}
+      {"Action":"run","Package":"example.com/m/internal/billing","Test":"TestParent/a"}
+      {"Action":"pass","Package":"example.com/m/internal/billing","Test":"TestParent/a","Elapsed":0.2}
+      {"Action":"run","Package":"example.com/m/internal/billing","Test":"TestParent/b"}
+      {"Action":"pass","Package":"example.com/m/internal/billing","Test":"TestParent/b","Elapsed":0.3}
+      {"Action":"pass","Package":"example.com/m/internal/billing","Test":"TestParent","Elapsed":0.5}
+      {"Action":"pass","Package":"example.com/m/internal/billing","Elapsed":0.6}
+      """
+    When I run "itos-cc tests report unit.json --timings timings.json"
+    Then it exits with code 0
+    And the file "timings.json" says:
+      """
+      "./internal/billing TestParent": 0.5
+      """
+    And the file "timings.json" does not say:
+      """
+      TestParent/a
+      """

@@ -30,6 +30,16 @@ func testsReportSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^the file "([^"]*)" says:$`, func(name string, text *godog.DocString) error {
 		return w.fileSays(name, text.Content)
 	})
+	sc.Step(`^the file "([^"]*)" does not say:$`, func(name string, text *godog.DocString) error {
+		got, err := w.readIn(w.dir, name)
+		if err != nil {
+			return fmt.Errorf("%s cannot be read: %w\n%s", name, err, w.report())
+		}
+		if strings.Contains(string(got), text.Content) {
+			return fmt.Errorf("%s says %q, it holds:\n%s\n%s", name, text.Content, got, w.report())
+		}
+		return nil
+	})
 }
 
 // fileSays is whether the project's file name holds text.
