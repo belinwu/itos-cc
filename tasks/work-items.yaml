@@ -6932,14 +6932,15 @@ items:
     status: done
     depends_on: []
     kind: slice
-  - id: graph-dependency-rule
+  - id: slice-93
     title: graph marks a dependency that points from a higher level to a lower one
     phase: 1
     owner: null
     status: todo
     depends_on: []
-    kind: idea
+    kind: slice
     why: >
+      Was graph-dependency-rule.
       From the survey of Uncle Bob's tools (2026-12-03, read-only). unclebob/uml-viewer (ad6c36d)
       paints a dependency red when it points from a higher architectural level to a lower one (the
       Dependency Rule), so a layering mistake shows on the diagram. itos-cc graph shows what depends
