@@ -6978,17 +6978,6 @@ items:
     title: dry reports closed repeated step runs, and names a feature file it cannot parse
     phase: 1
     owner: donvargax
-    status: doing
+    status: done
     depends_on: []
     kind: slice
-    why: >
-      The person, 2026-12-03, a follow-up to slice-89. Closed repeats: a step sequence of 3 or more
-      normalised steps is reported when it occurs at least twice, unless a one-step-longer extension
-      of it, left or right, occurs exactly as many times. So a 3-step run in three scenarios, two of
-      which continue to a 4th step, is reported beside the 4-step run (3 occurrences is more than
-      2), while a run that only ever appears inside a longer one stays quiet, as today. Normalised
-      step texts hash to IDs; n-grams are counted from 3 up to the longest repeat, then filtered; no
-      suffix tree at feature-file sizes. Each finding says whether every scenario of one feature
-      file starts with the run (a candidate for Background). A feature file that does not parse is
-      reported as dry.feature.unparsed with its file and the parser's message, report-only: dry
-      still exits 0.
