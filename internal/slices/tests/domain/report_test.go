@@ -99,3 +99,96 @@ func TestModulePathReadsTheModuleLine(t *testing.T) {
 		t.Errorf("PackagePath of the root = %q", got)
 	}
 }
+
+const mixedRun = `{"Action":"run","Package":"m/a","Test":"TestPass"}
+{"Action":"pass","Package":"m/a","Test":"TestPass","Elapsed":0.5}
+{"Action":"output","Package":"m/a","Test":"TestFail","Output":"    a_test.go:9: got 3, want 4\n"}
+{"Action":"fail","Package":"m/a","Test":"TestFail","Elapsed":0.1}
+{"Action":"output","Package":"m/a","Test":"TestSkip","Output":"    a_test.go:12: needs a database\n"}
+{"Action":"skip","Package":"m/a","Test":"TestSkip","Elapsed":0}
+{"Action":"output","Package":"m/a","Test":"TestSkipBare","Output":"--- SKIP: TestSkipBare\n"}
+{"Action":"skip","Package":"m/a","Test":"TestSkipBare","Elapsed":0}
+{"Action":"pass","Package":"m/a","Elapsed":0.7}
+`
+
+func TestARunIsCountedAndPrinted(t *testing.T) {
+	run, err := domain.ReadReport([]byte(mixedRun), domain.FormatGo, "m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, f, s := run.Counts(); p != 1 || f != 1 || s != 2 {
+		t.Errorf("counts = %d, %d, %d", p, f, s)
+	}
+	text := run.Text()
+	for _, want := range []string{"Skipped (2):", "./a TestSkip: needs a database", "./a TestSkipBare: no reason given", "0.50s  ./a TestPass"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("Text lacks %q:\n%s", want, text)
+		}
+	}
+	summary := run.Summary()
+	for _, want := range []string{"Passed: 1, Failed: 1, Skipped: 2", "### Failed", "- ./a TestFail: a_test.go:9: got 3, want 4", "### Skipped", "### Slowest"} {
+		if !strings.Contains(summary, want) {
+			t.Errorf("Summary lacks %q:\n%s", want, summary)
+		}
+	}
+}
+
+func TestTheNightlyBodyNamesEachFailureWithItsFile(t *testing.T) {
+	run, _ := domain.ReadReport([]byte(mixedRun), "", "m")
+	body := domain.NightlyJob("go-unit-1", run)
+	for _, want := range []string{"## go-unit-1", "- `./a TestFail` (a_test.go)", "got 3, want 4"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body lacks %q:\n%s", want, body)
+		}
+	}
+	green, _ := domain.ReadReport([]byte(`{"Action":"pass","Package":"m/a","Test":"TestX","Elapsed":0}`), "", "m")
+	if body := domain.NightlyJob("j", green); !strings.Contains(body, "No failing tests.") {
+		t.Errorf("a green job: %s", body)
+	}
+	cuke, _ := domain.ReadReport([]byte(`[{"uri":"f.feature","name":"F","elements":[{"name":"s","tags":[{"name":"@ID-X-01"}],"steps":[{"keyword":"Then ","name":"y","result":{"status":"failed","error_message":"boom"}}]}]}]`), "", "")
+	if body := domain.NightlyJob("j", cuke); !strings.Contains(body, "- `@ID-X-01` s (f.feature)") {
+		t.Errorf("a scenario: %s", body)
+	}
+}
+
+func TestMergingKeepsOtherTestsTimes(t *testing.T) {
+	timings, err := domain.ParseTimings([]byte(`{"schema":1,"go":{"unit":{"./b TestOld":2}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	run, _ := domain.ReadReport([]byte(mixedRun), "", "m")
+	cuke, _ := domain.ReadReport([]byte(`[{"uri":"f","elements":[{"name":"s","tags":[{"name":"@ID-X-01"}],"steps":[{"result":{"status":"passed","duration":1500000000}}]},{"name":"no id","steps":[]}]}]`), "", "")
+	timings.Merge(run)
+	timings.Merge(cuke)
+	text := string(timings.Encode())
+	for _, want := range []string{`"./b TestOld": 2`, `"./a TestPass": 0.5`, `"./a": 0.7`, `"@ID-X-01": 1.5`} {
+		if !strings.Contains(text, want) {
+			t.Errorf("timings lack %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "no id") {
+		t.Errorf("a scenario with no ID is timed:\n%s", text)
+	}
+}
+
+func TestResultsAreLabelledAsTheTablesNameThem(t *testing.T) {
+	for want, r := range map[string]domain.Result{
+		"@ID-A-01": {Scenario: true, ID: "@ID-A-01", Name: "n"},
+		"n":        {Scenario: true, Name: "n"},
+		"./a":      {Package: "./a"},
+		"./a T":    {Package: "./a", Name: "T"},
+	} {
+		if got := r.Label(); got != want {
+			t.Errorf("Label = %q, want %q", got, want)
+		}
+	}
+	if got := domain.PackagePath("other/x", "m"); got != "other/x" {
+		t.Errorf("PackagePath outside the module = %q", got)
+	}
+	if got := domain.PackagePath("m/x", ""); got != "m/x" {
+		t.Errorf("PackagePath with no module = %q", got)
+	}
+	if got := domain.ModulePath([]byte("go 1.22\n")); got != "" {
+		t.Errorf("ModulePath with none = %q", got)
+	}
+}
