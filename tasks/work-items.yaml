@@ -6974,3 +6974,22 @@ items:
       module fails locally until the agent finds and runs npm ci. Read the npm packages' notices
       from package-lock.json and a pinned source, or say exactly what to run when node_modules is
       missing.
+  - id: slice-90
+    title: tests plan --full splits a slow package across shards by test name, with a catch-all for untimed tests
+    phase: 1
+    owner: null
+    status: todo
+    depends_on: []
+    kind: slice
+    why: >
+      Issue #93 (2026-12-03, ahead of dry-gherkin-steps on the chief's word): plan --full shards
+      unit tests by whole package, so a 70-minute package stays one job at any --shards. When the
+      timings file has per-test times for a package, plan --full makes each timed top-level test its
+      own unit (subtests stay with their top-level test), balanced longest first, and the package's
+      untimed tests go to one catch-all unit, go test ./pkg -skip '^(TestA|TestB)$' of the timed
+      names, weighted at the median, so a new test is never left out and no test runs twice. A
+      package with no per-test times stays one unit as today. The JSON gives each unit test its
+      weight, a catch-all as name empty with except listing the skipped names, and each job its
+      estimated weight. tests report --timings writes per-test times keyed by top-level test
+      (subtests summed into it) if it does not already.
+    refs: ["#93"]
