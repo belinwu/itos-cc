@@ -54,7 +54,7 @@ func TestMakePlanOfARangeIsTheSmokeSetAndWhatTheRangeNames(t *testing.T) {
 		t.Errorf("command = %q", plan.Jobs[0].Command)
 	}
 	unit := plan.Jobs[1]
-	if unit.Name != "fake-unit-1" || len(unit.Tests) != 3 || unit.Tests[0].Package != "./cart" || !reflect.DeepEqual(unit.Tests[1], domain.TestItem{Package: "./pay", Name: "TestPay", Sources: []string{"trailer 01234567"}}) {
+	if unit.Name != "fake-unit-1" || len(unit.Tests) != 3 || unit.Tests[0].Package != "./cart" || !reflect.DeepEqual(unit.Tests[1], domain.TestItem{Package: "./pay", Name: "TestPay", Sources: []string{"trailer 01234567"}, Weight: 1}) {
 		t.Errorf("unit job = %+v", unit)
 	}
 }
@@ -76,7 +76,7 @@ func TestMakePlanFallsBackToTheFullSuiteWithAReasonForEachCause(t *testing.T) {
 	if got := scenarioIDs(plan.Jobs[0]); !slices.Equal(got, []string{"@ID-CART-01", "@ID-CART-02", "@ID-PAY-01"}) {
 		t.Errorf("full scenarios = %q", got)
 	}
-	if len(plan.Jobs[0].Scenarios[0].Sources) != 0 || !reflect.DeepEqual(plan.Jobs[1].Tests[0], domain.TestItem{Package: "./cart", Sources: []string{}}) || len(plan.Jobs[1].Tests) != 1 {
+	if len(plan.Jobs[0].Scenarios[0].Sources) != 0 || !reflect.DeepEqual(plan.Jobs[1].Tests[0], domain.TestItem{Package: "./cart", Sources: []string{}, Weight: 1}) || len(plan.Jobs[1].Tests) != 1 {
 		t.Errorf("full jobs = %+v", plan.Jobs)
 	}
 }
@@ -217,5 +217,64 @@ func TestMakePlanRunsTheSmokeScenariosInTheFirstJobByTheirTag(t *testing.T) {
 	in.SmokeTag = "smoke-set"
 	if plan := domain.MakePlan(in); len(plan.Jobs) != 1 || plan.Jobs[0].Kind != "unit" {
 		t.Errorf("a tag no scenario carries = %+v", plan.Jobs)
+	}
+}
+
+func TestMakePlanRunsEveryTestOfASplitPackageInExactlyOneShard(t *testing.T) {
+	all := []string{"TestA", "TestB", "TestC", "TestD", "TestE"}
+	in := planInput()
+	in.Full = true
+	in.Shards = 3
+	in.Packages = []domain.Package{{Name: "./slow", Tests: all}, {Name: "./plain", Tests: []string{"TestP"}}}
+	in.Timings, _ = domain.ParseTimings([]byte(`{"schema":1,"go":{"unit":{"./slow TestA":900,"./slow TestB":900,"./slow TestD":5},"packages":{"./plain":2}}}`))
+	plan := domain.MakePlan(in)
+
+	ran := map[string]int{}
+	var plain, catchAlls int
+	for _, job := range plan.Jobs {
+		if job.Kind != "unit" {
+			continue
+		}
+		for _, item := range job.Tests {
+			switch {
+			case item.Package == "./plain":
+				plain++
+			case item.Name != "":
+				ran[item.Name]++
+			default:
+				catchAlls++
+				for _, name := range all {
+					if !slices.Contains(item.Except, name) {
+						ran[name]++
+					}
+				}
+			}
+		}
+	}
+	for _, name := range all {
+		if ran[name] != 1 {
+			t.Errorf("%s runs %d times in %+v", name, ran[name], plan.Jobs)
+		}
+	}
+	if catchAlls != 1 || plain != 1 {
+		t.Errorf("catch-alls = %d, whole packages = %d", catchAlls, plain)
+	}
+	var total float64
+	for _, job := range plan.Jobs {
+		if job.Kind != "unit" {
+			continue
+		}
+		var sum float64
+		for _, item := range job.Tests {
+			sum += item.Weight
+		}
+		if sum != job.Weight {
+			t.Errorf("job %s weighs %v, its tests %v", job.Name, job.Weight, sum)
+		}
+		total += job.Weight
+	}
+	// The catch-all weighs the median of the known times 900, 900, 5 and 2.
+	if want := 900.0 + 900 + 5 + 2 + 452.5; total != want {
+		t.Errorf("total weight = %v, want %v", total, want)
 	}
 }

@@ -46,16 +46,20 @@ func quote(s string) string {
 }
 
 // Unit is the go test calls that run tests, chained with &&, a package's
-// tests in one call and a package with no name whole.
-func (Language) Unit(tests []domain.TestRef) string {
+// named tests in one call, a package with no name whole, and a package with
+// no name and tests to leave out whole but for them, with -skip.
+func (Language) Unit(tests []domain.UnitTest) string {
 	var order []string
 	names := map[string][]string{}
 	whole := map[string]bool{}
+	skips := map[string][]string{}
 	for _, t := range tests {
 		if !slices.Contains(order, t.Package) {
 			order = append(order, t.Package)
 		}
 		switch {
+		case t.Name == "" && len(t.Except) > 0:
+			skips[t.Package] = t.Except
 		case t.Name == "":
 			whole[t.Package] = true
 		case !slices.Contains(names[t.Package], t.Name):
@@ -68,7 +72,12 @@ func (Language) Unit(tests []domain.TestRef) string {
 			calls = append(calls, "go test "+p)
 			continue
 		}
-		calls = append(calls, "go test "+p+" -run '^("+strings.Join(names[p], "|")+")$'")
+		if len(names[p]) > 0 {
+			calls = append(calls, "go test "+p+" -run '^("+strings.Join(names[p], "|")+")$'")
+		}
+		if len(skips[p]) > 0 {
+			calls = append(calls, "go test "+p+" -skip '^("+strings.Join(skips[p], "|")+")$'")
+		}
 	}
 	return strings.Join(calls, " && ")
 }

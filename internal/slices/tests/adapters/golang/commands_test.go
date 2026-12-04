@@ -75,8 +75,12 @@ func TestCommandsAreBuiltFromTheirParts(t *testing.T) {
 	if got, want := l.Scenarios("{ids}|{tags}|{report}|{ids}", []string{"@ID-A-1", "@ID-B-2"}, []string{"@ID-A-1", "@ID-B-2"}, "{tags}"), "ID-A-1 ID-B-2|'@ID-A-1,@ID-B-2'|{tags}|ID-A-1 ID-B-2"; got != want {
 		t.Errorf("placeholders = %q, want %q", got, want)
 	}
-	unit := l.Unit([]domain.TestRef{{Package: "./a", Name: "TestB"}, {Package: "./a", Name: "TestA"}, {Package: "./a", Name: "TestB"}, {Package: "./b"}, {Package: "./c", Name: "TestC"}, {Package: "./c"}})
+	unit := l.Unit([]domain.UnitTest{{TestRef: domain.TestRef{Package: "./a", Name: "TestB"}}, {TestRef: domain.TestRef{Package: "./a", Name: "TestA"}}, {TestRef: domain.TestRef{Package: "./a", Name: "TestB"}}, {TestRef: domain.TestRef{Package: "./b"}}, {TestRef: domain.TestRef{Package: "./c", Name: "TestC"}}, {TestRef: domain.TestRef{Package: "./c"}}})
 	if want := "go test ./a -run '^(TestB|TestA)$' && go test ./b && go test ./c"; unit != want {
 		t.Errorf("Unit = %q, want %q", unit, want)
+	}
+	skip := l.Unit([]domain.UnitTest{{TestRef: domain.TestRef{Package: "./d"}, Except: []string{"TestA", "TestB"}}, {TestRef: domain.TestRef{Package: "./d", Name: "TestC"}}})
+	if want := "go test ./d -run '^(TestC)$' && go test ./d -skip '^(TestA|TestB)$'"; skip != want {
+		t.Errorf("Unit with a catch-all = %q, want %q", skip, want)
 	}
 }

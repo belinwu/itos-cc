@@ -556,7 +556,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     Then it exits with code 0
     And its standard output says "usage: itos-cc tests smoke check [options]"
 
-  @slice-90 @wip
+  @ID-TESTS-400 @slice-90
   Scenario: --full splits a package with per-test times across shards, with a catch-all for the untimed tests
     Given a Go project of a cart feature and two packages
     And "billing/extra_test.go" holds:
@@ -593,7 +593,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.3.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$' && go test ./tax"
     And its JSON output has "jobs.4" equal to null
 
-  @slice-90 @wip
+  @ID-TESTS-401 @slice-90
   Scenario: A package with no per-test times stays one unit and a fully timed one needs no catch-all
     Given a Go project of a cart feature and two packages
     And "times.json" holds:

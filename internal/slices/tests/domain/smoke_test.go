@@ -130,4 +130,10 @@ func (language) ScenarioTemplate() string { return "scenarios {tags} {report}" }
 func (language) Scenarios(template string, tags, ids []string, report string) string {
 	return template + " " + strings.Join(tags, "+") + " " + strings.Join(ids, "+") + " " + report
 }
-func (language) Unit(tests []domain.TestRef) string { return fmt.Sprint(tests) }
+func (language) Unit(tests []domain.UnitTest) string {
+	refs := make([]domain.TestRef, len(tests))
+	for i, t := range tests {
+		refs[i] = t.TestRef
+	}
+	return fmt.Sprint(refs)
+}

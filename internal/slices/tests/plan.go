@@ -50,7 +50,11 @@ at once.
 
 --shards N splits each kind of job into N jobs, balanced by --timings, longest
 first, unknown tests at the median, or by count without it; scenarios are
-sharded by scenario, unit tests by package. Each job's command is one shell
+sharded by scenario, unit tests by package. With --full, a package whose timings
+hold per-test times is split by top-level test (a subtest stays with its test):
+each timed test is its own unit, and the package's untimed tests are one
+catch-all, go test ./pkg -skip '^(TestA|TestB)$', weighted at the median. Each
+job's command is one shell
 line, run with bash -c. Chained unit commands take go test's flags through
 GOFLAGS. A scenario job writes its Cucumber report to the job's report file;
 the command comes from a template, which itos-cc.yaml can set:
@@ -66,7 +70,8 @@ is a line, its name and its command, then the reasons.`,
 		JSON: `"full": whether the plan is the whole suite; "reasons": why it is, when it fell back;
    "jobs": each with "name" (<language>-<kind>-<n>), "language", "kind" (scenarios or unit),
    "shard" ({"index", "of"}), "scenarios" (id, file, sources) or "tests" (package, name, "" for
-   the whole package, sources), "command", and for scenarios "report"`,
+   the whole package or a catch-all, "except" the tests a catch-all leaves out, sources,
+   "weight" in seconds), "weight" (the sum, in seconds), "command", and for scenarios "report"`,
 		Rules: []string{
 			"plan.args          the range and --full are given together or neither, or a flag is out of range",
 			"plan.bad-rev       TO is no commit git can read: rev",

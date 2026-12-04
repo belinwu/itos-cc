@@ -62,7 +62,7 @@ type Language interface {
 	// command writes.
 	Scenarios(template string, tags, ids []string, report string) string
 	// Unit is the command that runs the tests, one call a package.
-	Unit(tests []TestRef) string
+	Unit(tests []UnitTest) string
 }
 
 // Package is a unit of the language's tests: Name as the plan names it

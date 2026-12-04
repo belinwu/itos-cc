@@ -16,6 +16,13 @@ type TestRef struct {
 	Name    string
 }
 
+// UnitTest is a test a unit job runs: a TestRef, and for a package whole the
+// tests it leaves to other units (the catch-all of a split package).
+type UnitTest struct {
+	TestRef
+	Except []string
+}
+
 // Mentions is what a line of a Done when section names, as the language
 // reads its commands: the scenario IDs and unit tests they run, and how many
 // commands it saw that name tests it could not read.
@@ -92,9 +99,13 @@ type ScenarioItem struct {
 
 // TestItem is a unit test a plan runs: Name "" is the whole package.
 type TestItem struct {
-	Package string   `json:"package"`
-	Name    string   `json:"name"`
+	Package string `json:"package"`
+	Name    string `json:"name"`
+	// Except are the tests a catch-all (Name "") leaves to other units.
+	Except  []string `json:"except,omitempty"`
 	Sources []string `json:"sources"`
+	// Weight is the estimated seconds the test takes.
+	Weight float64 `json:"weight"`
 }
 
 // Shard is a job's place among the jobs of its kind.
@@ -113,6 +124,8 @@ type Job struct {
 	Tests     []TestItem     `json:"tests,omitempty"`
 	Command   string         `json:"command"`
 	Report    string         `json:"report,omitempty"`
+	// Weight is the estimated seconds the job takes, the sum of its tests.
+	Weight float64 `json:"weight"`
 }
 
 // Plan is the tests a change runs.
@@ -212,7 +225,7 @@ func MakePlan(in PlanInput) Plan {
 	if full && !in.Full {
 		plan.Reasons = c.reasons
 	}
-	plan.Jobs = c.jobs(in)
+	plan.Jobs = c.jobs(in, full)
 	return plan
 }
 
@@ -290,7 +303,7 @@ func (c *collector) everything(in PlanInput) {
 	}
 }
 
-func (c *collector) jobs(in PlanInput) []Job {
+func (c *collector) jobs(in PlanInput, full bool) []Job {
 	n := max(in.Shards, 1)
 	var jobs []Job
 	scenarios := slices.Sorted(maps2keys(c.scenarios))
@@ -328,10 +341,56 @@ func (c *collector) jobs(in PlanInput) []Job {
 		if len(smoked) > 0 && i == 0 {
 			tags = append([]string{Tag(in.SmokeTag)}, tags...)
 		}
+		for _, w := range scenarioWeights(group, in.Timings) {
+			job.Weight += w
+		}
 		job.Report = job.Name + ".cucumber.json"
 		job.Command = in.Language.Scenarios(template, tags, group, job.Report)
 		jobs = append(jobs, job)
 	}
+	units := c.units(in, full)
+	keys := make([]string, 0, len(units))
+	for k := range units {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	weights := map[string]float64{}
+	for k, u := range units {
+		weights[k] = u.weight
+	}
+	for i, group := range balance(keys, weights, n, 0) {
+		if len(group) == 0 {
+			continue
+		}
+		job := Job{Name: fmt.Sprintf("%s-unit-%d", in.Language.Key(), i+1), Language: in.Language.Key(), Kind: "unit", Shard: Shard{Index: i + 1, Of: n}}
+		slices.Sort(group)
+		var refs []UnitTest
+		for _, k := range group {
+			job.Tests = append(job.Tests, units[k].items...)
+			refs = append(refs, units[k].refs...)
+			job.Weight += units[k].weight
+		}
+		job.Command = in.Language.Unit(refs)
+		jobs = append(jobs, job)
+	}
+	return jobs
+}
+
+// unit is what a unit job runs as one piece: a package whole, some of its
+// named tests, one timed test of a split package or its catch-all.
+type unit struct {
+	items  []TestItem
+	refs   []UnitTest
+	weight float64
+}
+
+// units are the pieces unit tests are balanced by, each under a key that
+// sorts a package's pieces together. A full plan splits a package into one
+// unit per timed top-level test, and a catch-all for the rest, when the
+// timings hold per-test times for it.
+func (c *collector) units(in PlanInput, full bool) map[string]unit {
+	raw := map[string]weight{}
+	out := map[string]unit{}
 	packages := map[string]bool{}
 	for p := range c.whole {
 		packages[p] = true
@@ -340,29 +399,91 @@ func (c *collector) jobs(in PlanInput) []Job {
 		packages[t.Package] = true
 	}
 	names := slices.Sorted(maps2keys(packages))
-	unitWeights := unitWeights(names, c, in.Timings)
-	for i, group := range balance(names, unitWeights, n, 0) {
-		if len(group) == 0 {
+	catchAll := map[string]bool{}
+	for _, p := range names {
+		if _, whole := c.whole[p]; !whole || !full {
 			continue
 		}
-		job := Job{Name: fmt.Sprintf("%s-unit-%d", in.Language.Key(), i+1), Language: in.Language.Key(), Kind: "unit", Shard: Shard{Index: i + 1, Of: n}}
-		slices.Sort(group)
-		var refs []TestRef
-		for _, p := range group {
-			if sources, whole := c.whole[p]; whole {
-				job.Tests = append(job.Tests, TestItem{Package: p, Sources: unionSources(sources, c.testSources(p))})
-				refs = append(refs, TestRef{Package: p})
-				continue
-			}
-			for _, t := range c.testsOf(p) {
-				job.Tests = append(job.Tests, TestItem{Package: p, Name: t.Name, Sources: c.tests[t]})
-				refs = append(refs, t)
+		timed, untimed := in.timedTests(p)
+		if len(timed) == 0 {
+			continue
+		}
+		for _, name := range timed {
+			key := p + " " + name
+			raw[key] = weight{in.Timings.Go.Unit[key], true}
+			out[key] = unit{
+				items: []TestItem{{Package: p, Name: name, Sources: c.whole[p]}},
+				refs:  []UnitTest{{TestRef: TestRef{Package: p, Name: name}}},
 			}
 		}
-		job.Command = in.Language.Unit(refs)
-		jobs = append(jobs, job)
+		if len(untimed) > 0 {
+			raw[p+" "] = weight{}
+			catchAll[p+" "] = true
+			out[p+" "] = unit{
+				items: []TestItem{{Package: p, Except: timed, Sources: c.whole[p]}},
+				refs:  []UnitTest{{TestRef: TestRef{Package: p}, Except: timed}},
+			}
+		}
+		packages[p] = false
 	}
-	return jobs
+	var rest []string
+	for _, p := range names {
+		if packages[p] {
+			rest = append(rest, p)
+		}
+	}
+	known := raw
+	for _, p := range rest {
+		known[p] = packageWeight(p, c, in.Timings)
+	}
+	resolved := resolve(known)
+	for k, u := range out {
+		u.weight = resolved[k]
+		for i := range u.items {
+			u.items[i].Weight = u.weight
+		}
+		out[k] = u
+	}
+	for _, p := range rest {
+		var u unit
+		u.weight = resolved[p]
+		if sources, whole := c.whole[p]; whole {
+			u.items = []TestItem{{Package: p, Sources: unionSources(sources, c.testSources(p)), Weight: u.weight}}
+			u.refs = []UnitTest{{TestRef: TestRef{Package: p}}}
+		} else {
+			tests := c.testsOf(p)
+			for _, t := range tests {
+				w := in.Timings.Go.Unit[t.Package+" "+t.Name]
+				if _, ok := in.Timings.Go.Unit[t.Package+" "+t.Name]; !ok {
+					w = u.weight / float64(len(tests))
+				}
+				u.items = append(u.items, TestItem{Package: p, Name: t.Name, Sources: c.tests[t], Weight: w})
+				u.refs = append(u.refs, UnitTest{TestRef: t})
+			}
+		}
+		out[p] = u
+	}
+	return out
+}
+
+// timedTests are the package's top-level tests that the timings hold a time
+// for, sorted, and the others, sorted.
+func (in PlanInput) timedTests(pkg string) (timed, untimed []string) {
+	for _, p := range in.Packages {
+		if p.Name != pkg {
+			continue
+		}
+		for _, name := range p.Tests {
+			if _, ok := in.Timings.Go.Unit[pkg+" "+name]; ok {
+				timed = append(timed, name)
+			} else {
+				untimed = append(untimed, name)
+			}
+		}
+	}
+	slices.Sort(timed)
+	slices.Sort(untimed)
+	return timed, untimed
 }
 
 func (c *collector) testsOf(pkg string) []TestRef {
@@ -417,24 +538,21 @@ func scenarioWeights(ids []string, t Timings) map[string]float64 {
 	return resolve(raw)
 }
 
-func unitWeights(packages []string, c *collector, t Timings) map[string]float64 {
-	raw := map[string]weight{}
-	for _, p := range packages {
-		if _, whole := c.whole[p]; whole {
-			s, ok := t.Go.Packages[p]
-			raw[p] = weight{s, ok}
-			continue
-		}
-		var sum float64
-		known := true
-		for _, ref := range c.testsOf(p) {
-			s, ok := t.Go.Unit[ref.Package+" "+ref.Name]
-			sum += s
-			known = known && ok
-		}
-		raw[p] = weight{sum, known}
+// packageWeight is the time of a package whole, or of the tests the plan
+// names in it, known when the timings hold every one.
+func packageWeight(p string, c *collector, t Timings) weight {
+	if _, whole := c.whole[p]; whole {
+		s, ok := t.Go.Packages[p]
+		return weight{s, ok}
 	}
-	return resolve(raw)
+	var sum float64
+	known := true
+	for _, ref := range c.testsOf(p) {
+		s, ok := t.Go.Unit[ref.Package+" "+ref.Name]
+		sum += s
+		known = known && ok
+	}
+	return weight{sum, known}
 }
 
 // preload is the time of the scenarios that run first, in the first job.

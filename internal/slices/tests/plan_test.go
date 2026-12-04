@@ -26,7 +26,7 @@ func (fakeLanguage) ScenarioTemplate() string           { return "scenarios {tag
 func (fakeLanguage) Scenarios(template string, _, _ []string, report string) string {
 	return strings.ReplaceAll(template, "{report}", report)
 }
-func (fakeLanguage) Unit([]domain.TestRef) string { return "unit" }
+func (fakeLanguage) Unit([]domain.UnitTest) string { return "unit" }
 
 type history struct {
 	commits []domain.Commit

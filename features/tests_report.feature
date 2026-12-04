@@ -206,7 +206,7 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
     Then it exits with code 80
     And the problem is "report.unreadable", with file "missing.json"
 
-  @slice-90 @wip
+  @ID-TESTS-402 @slice-90
   Scenario: --timings keys per-test times by top-level test, a subtest's time staying in its parent
     Given "go.mod" holds:
       """
