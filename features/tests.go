@@ -85,15 +85,14 @@ func (w *world) jsonAt(path string) (any, error) {
 }
 
 // testsCartProject lays out a Go module of two packages and a cart feature
-// of three live scenarios and a @wip one, with a smoke file naming one of
-// each kind, in a git repository, its first commit made.
+// of three live scenarios and a @wip one, the first scenario tagged @smoke
+// and TestInvoiceTotal marked by the smoke directive, in a git repository, its first commit made.
 func testsCartProject(w *world) error {
 	files := [][2]string{
 		{"go.mod", "module example.com/shop\n\ngo 1.22\n"},
-		{"billing/billing_test.go", "package billing\n\nimport \"testing\"\n\nfunc TestInvoiceTotal(t *testing.T) {}\n\nfunc TestRefund(t *testing.T) {}\n"},
+		{"billing/billing_test.go", "package billing\n\nimport \"testing\"\n\n//itos-cc:smoke\nfunc TestInvoiceTotal(t *testing.T) {}\n\nfunc TestRefund(t *testing.T) {}\n"},
 		{"tax/tax_test.go", "package tax\n\nimport \"testing\"\n\nfunc TestRate(t *testing.T) {}\n"},
-		{"features/cart.feature", "Feature: Cart\n\n  @ID-CART-01\n  Scenario: Adding an item\n    When I add an item\n\n  @ID-CART-02\n  Scenario: Removing an item\n    When I remove an item\n\n  @ID-CART-03\n  Scenario: Emptying the cart\n    When I empty the cart\n\n  @ID-CART-04 @wip\n  Scenario: Saving the cart\n    When I save the cart\n"},
-		{"features/smoke.yaml", "- file: cart.feature\n  scenarios:\n    - id: \"@ID-CART-01\"\n      why: the cart's central path\n- package: ./billing\n  tests:\n    - name: TestInvoiceTotal\n      why: the sum every invoice rests on\n"},
+		{"features/cart.feature", "Feature: Cart\n\n  @ID-CART-01 @smoke\n  Scenario: Adding an item\n    When I add an item\n\n  @ID-CART-02\n  Scenario: Removing an item\n    When I remove an item\n\n  @ID-CART-03\n  Scenario: Emptying the cart\n    When I empty the cart\n\n  @ID-CART-04 @wip\n  Scenario: Saving the cart\n    When I save the cart\n"},
 	}
 	if err := w.git("init", "-q"); err != nil {
 		return err

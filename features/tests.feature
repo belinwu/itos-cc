@@ -465,6 +465,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.scenarios.0.file" equal to "cart.feature"
     And its JSON output has "jobs.0.scenarios.0.sources.0" equal to "smoke"
     And its JSON output has "jobs.0.scenarios.1" equal to null
+    And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@smoke' -godog.format=cucumber:go-scenarios-1.cucumber.json"
     And its JSON output has "jobs.1.tests.0.name" equal to "TestInvoiceTotal"
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$'"
     And its JSON output has "jobs.2" equal to null
@@ -485,7 +486,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-02"
     And its JSON output has "jobs.0.scenarios.1.sources.0" matching "^trailer [0-9a-f]{8}$"
     And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
-    And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@ID-CART-01,@ID-CART-02,@ID-CART-03' -godog.format=cucumber:go-scenarios-1.cucumber.json"
+    And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@smoke,@ID-CART-02,@ID-CART-03' -godog.format=cucumber:go-scenarios-1.cucumber.json"
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$' && go test ./tax -run '^(TestRate)$'"
     And its JSON output has "jobs.1.tests.1.sources.0" matching "^trailer [0-9a-f]{8}$"
 
@@ -516,8 +517,8 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.scenarios.1.sources.0" equal to "issue issue-12.md"
     And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal|TestRefund)$' && go test ./cart && go test ./tax -run '^(TestRate)$'"
-    And its JSON output has "jobs.1.tests.1.package" equal to "./cart"
-    And its JSON output has "jobs.1.tests.1.name" equal to ""
+    And its JSON output has "jobs.1.tests.2.package" equal to "./cart"
+    And its JSON output has "jobs.1.tests.2.name" equal to ""
 
   @slice-86 @wip
   Scenario: A Done when line is read inside $(...) and after commas
@@ -650,4 +651,32 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its standard output says "usage: itos-cc tests plan [options]"
     And its standard output says "--shards N"
     And its standard output says "--timings FILE"
+    And its standard output says "--smoke-tag TAG"
+    And its standard output does not say "--smoke FILE"
     And its standard output says "plan.bad-rev"
+
+  @slice-86 @wip
+  Scenario: --smoke-tag picks the smoke scenarios by another tag
+    Given a Go project of a cart feature and two packages
+    And "features/pay.feature" holds:
+      """
+      Feature: Pay
+
+        @ID-PAY-01 @fast
+        Scenario: Paying
+          When I pay
+
+        @ID-PAY-02 @fast @wip
+        Scenario: Paying later
+          When I pay later
+      """
+    And everything is committed with the message:
+      """
+      docs: nothing to run
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --smoke-tag @fast --json"
+    Then it exits with code 0
+    And its JSON output has "jobs.0.scenarios.0.id" equal to "@ID-PAY-01"
+    And its JSON output has "jobs.0.scenarios.0.sources.0" equal to "smoke"
+    And its JSON output has "jobs.0.scenarios.1" equal to null
+    And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@fast' -godog.format=cucumber:go-scenarios-1.cucumber.json"
