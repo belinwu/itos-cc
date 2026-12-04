@@ -6977,3 +6977,22 @@ items:
       Dependency Rule), so a layering mistake shows on the diagram. itos-cc graph shows what depends
       on what and where it is risky, but not whether the direction is allowed. The levels would come
       from configuration in itos-cc.yaml. See docs/upstream.md.
+  - id: smoke-tags
+    title: tests smoke check reads the smoke set from @smoke tags and an //itos-cc:smoke directive, not smoke.yaml
+    phase: 1
+    owner: null
+    status: todo
+    depends_on: []
+    kind: idea
+    why: >
+      The person, 2026-12-03 ('Can't we do that with tags somehow? That seems like the common
+      pattern to follow'): the smoke set is marked where the test lives. A scenario tagged @smoke is
+      in it (an optional comment above says why); a Go test whose doc comment holds the directive
+      line //itos-cc:smoke is in it. tests smoke check fails with smoke.missing when a feature file
+      with a live scenario has no live @smoke scenario (in a project with no feature file, when a
+      package with unit tests has no directive test), and with smoke.wip when @smoke sits on a @wip
+      scenario. --smoke-tag TAG (default @smoke) replaces --smoke FILE; itos-cc reads no smoke.yaml
+      any more (slice-85's reader, rules smoke.unlisted, no-file, no-scenario, not-live,
+      more-missing, no-package, no-test and invalid go). The interface is diff 3 of the tests
+      interface. itos-cc's own features/smoke.yaml is itos's input (itos.yaml tests.scenario.smoke)
+      and is converted only once itos can read a tag; that is not this item.
