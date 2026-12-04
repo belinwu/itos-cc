@@ -6925,14 +6925,15 @@ items:
       the program under test. itos-cc mutates source only, so a scenario whose Examples values the
       steps never check passes for any value. A site per Examples cell, killed when the scenario
       fails; godog is the first runner. See docs/upstream.md.
-  - id: dry-gherkin-steps
+  - id: slice-89
     title: dry reports repeated and near-duplicate step text in feature files
     phase: 1
     owner: null
     status: todo
     depends_on: []
-    kind: idea
+    kind: slice
     why: >
+      Was dry-gherkin-steps.
       From the survey of Uncle Bob's tools (2026-12-03, read-only).
       unclebob/Acceptance-Pipeline-Specification (accaa33) has a report-only checker for repeated,
       near-duplicate and possibly synonymous Gherkin step text, so an agent can normalise steps and
