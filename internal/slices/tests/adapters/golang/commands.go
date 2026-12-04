@@ -266,7 +266,7 @@ func goTestCall(args []string, known []bool, m *domain.Mentions) bool {
 				ok = false
 				continue
 			}
-			value, hasValue = args[i], true
+			value = args[i]
 		}
 		switch flag {
 		case "run":

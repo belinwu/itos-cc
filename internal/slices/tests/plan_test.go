@@ -103,7 +103,7 @@ func TestPlanWordsEachWayItFailsAsAProblemWithItsExit(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			code, stdout, _ := runPlan(t, c.files, c.languages, c.history, c.plan)
-			if code != c.code || !(strings.Contains(stdout, `"`+c.rule+`"`) || strings.Contains(stdout, c.rule)) {
+			if code != c.code || !strings.Contains(stdout, c.rule) {
 				t.Errorf("code %d, stdout %s", code, stdout)
 			}
 		})
