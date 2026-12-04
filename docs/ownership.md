@@ -19,7 +19,7 @@ A slice `<x>`, `internal/slices/<x>`, owns:
 - `features/<x>.feature`, the Go file in `features/` whose `featureFile` declaration names it,
   and the helper files named for it, those beginning with that Go file's name and `_`
   (`features/dry_report.go`, `features/units_routes.go`).
-- Its entry in `features/smoke.yaml`.
+- Its `@smoke` scenario tag, in its feature file.
 - Its section under README's Use (`### <x>`).
 - Its cells in `docs/CLI.md`'s tables: a row or cell naming its command alone. One naming
   several commands, or `every`, is shared.
@@ -104,7 +104,6 @@ Each change to one is a task the coordinator assigns.
 `cmd/itos-cc/commands_gen.go` and `features/steps_gen.go` are any task's to regenerate and
 nobody's to edit or merge by hand: on a conflict take either side and rerun
 `go run ./tools/bin/assemble` on the merged tree, then commit what it writes.
-`features/smoke.yaml` keeps one entry per feature file, each its owner's; a conflict keeps both.
 
 ## The integration rule
 

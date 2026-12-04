@@ -819,8 +819,7 @@ each changed in a task of its own, is `docs/ownership.md`'s.
   which `tools/bin/architecture-check` runs, proves that this is all an ordinary command needs.
   In a copy of the module it adds `probe`, a slice laid out as `internal/slices/version` whose
   `Ports` asks only what `adapters` answers already, its feature file with one live scenario
-  in sentences `features/` defines, its steps' declaration and its `features/smoke.yaml`
-  entry, the one shared hand list. Then the assembly is current, the files changed are those
+  in sentences `features/` defines, its steps' declaration and its `@smoke` tag. Then the assembly is current, the files changed are those
   four and the two generated ones, each generated file only gaining lines that name `probe`,
   and the binary builds, lists and runs it and gives its help. Its scenario passes in process,
   and the sibling, outside and top-level checks and the lint with no rule edit all pass. What
@@ -1004,7 +1003,7 @@ follows the same steps for a command it wrote before it had the template's desig
    `fix`; write the step for the sentence as it stands, or stop and say which scenario cannot
    be run as written. Check each step can fail: change an expectation in the file locally,
    see the step fail, and restore it, and for a sentence with no value to change, change the
-   step's check. The file's smoke scenario in `smoke.yaml` then runs in every push's scenario
+   step's check. The file's `@smoke` scenario then runs in every push's scenario
    step instead of being logged as not run.
 9. **The proof comes once, after the whole refactor.** A move does not compare binaries on
    its own: its scenarios and tests hold it. Once a refactor's moves are done, one run of

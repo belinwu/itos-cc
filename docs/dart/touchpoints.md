@@ -385,7 +385,7 @@ the real tool. macOS and Windows are the idea dart-cd-other-os.
 No `.feature` file is per-language: Dart joins existing files as Examples rows or new scenarios, so
 the scenario registration (`features/steps_gen.go`, which `tools/bin/assemble` writes from each
 step file's `featureFile` declaration since T-164, replacing `steps.go`'s `Converted`/`InProcess`
-hand lists) and `features/smoke.yaml` need **no** edit; only a new `.feature` file would add a
+hand lists) and the `@smoke` tags need **no** edit; only a new `.feature` file would add a
 declaration beside its steps and rerun assemble.
 Scenario IDs continue each file's sequence (next free IDs are the coordinator's to hand out to avoid
 collisions).

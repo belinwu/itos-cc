@@ -200,8 +200,8 @@ with a SHA-256 each, workflow actions by digest (`docs/upgrading.md`).
 As `docs/go.md`'s "Adding a package" says, in order:
 
 1. Specify it: `features/<command>.feature`, its steps in `features/<command>.go` declared as
-   `var <name> = featureFile{Name: "<command>.feature", Steps: <initializer>}`, a smoke entry in
-   `features/smoke.yaml`; commit the steps red, scenarios `@wip`.
+   `var <name> = featureFile{Name: "<command>.feature", Steps: <initializer>}`, a `@smoke` tag on
+   one scenario; commit the steps red, scenarios `@wip`.
 2. Add `internal/slices/<command>/` with `Command`, `Ports` and `NewHandler`, laid out as
    `internal/slices/units` or, with no domain, `internal/slices/version`.
 3. Run `go run ./tools/bin/assemble` and commit both generated files.
