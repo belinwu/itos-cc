@@ -6977,14 +6977,15 @@ items:
       Dependency Rule), so a layering mistake shows on the diagram. itos-cc graph shows what depends
       on what and where it is risky, but not whether the direction is allowed. The levels would come
       from configuration in itos-cc.yaml. See docs/upstream.md.
-  - id: smoke-tags
+  - id: slice-88
     title: tests smoke check reads the smoke set from @smoke tags and an //itos-cc:smoke directive, not smoke.yaml
     phase: 1
     owner: null
     status: todo
     depends_on: []
-    kind: idea
+    kind: slice
     why: >
+      Was smoke-tags.
       The person, 2026-12-03 ('Can't we do that with tags somehow? That seems like the common
       pattern to follow'): the smoke set is marked where the test lives. A scenario tagged @smoke is
       in it (an optional comment above says why); a Go test whose doc comment holds the directive
