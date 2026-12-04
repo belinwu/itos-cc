@@ -6960,3 +6960,17 @@ items:
     status: done
     depends_on: []
     kind: slice
+  - id: notices-without-npm
+    title: tools/bin/notices -check runs without npm ci in viewer/ first
+    phase: 1
+    owner: null
+    status: todo
+    depends_on: []
+    kind: idea
+    why: >
+      Friction met by an implementing agent on 2026-12-03 (slice-86): go run ./tools/bin/notices
+      -check, the CI step that holds THIRD_PARTY_NOTICES current, needs viewer/node_modules (npm ci)
+      before it can read the viewer's npm packages' license texts, so a Go-only change that adds a
+      module fails locally until the agent finds and runs npm ci. Read the npm packages' notices
+      from package-lock.json and a pinned source, or say exactly what to run when node_modules is
+      missing.
