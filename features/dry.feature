@@ -270,3 +270,63 @@ Feature: Duplicate functions
     Then stdout is one object with "schema": 1, "ok", "threshold", "candidates", "groups", and "steps"
     And "steps" lists each similar group with min_score, max_score, and texts with their uses by file, line, and text
     And "steps" lists each repeated sequence with its steps and its places by file, scenario, start_line, and end_line
+
+  # slice-91, the person's rule (2026-12-03), after slice-89's step findings.
+  # A repeated run is reported unless a run one step longer, to its left or
+  # right, repeats as often: so a 3-step run in three scenarios, two of which
+  # go on to a 4th step, is reported beside the 4-step run, and a run found
+  # only inside a longer repeated run is not. Each finding says whether every
+  # scenario of one feature file starts with it ("background" in --json, a
+  # note in the text), and a feature file that does not parse is the advisory
+  # problem dry.feature.unparsed: dry still exits 0.
+  @slice-91 @wip
+  Scenario: A run that repeats beyond its longer extension is reported beside it
+    Given shop.feature repeats a 3-step run in three scenarios, two of which go on to a 4th step
+    When I run "itos-cc dry"
+    Then stdout shows:
+      """
+      REPEATED STEPS 4 steps in 2 scenarios, a candidate for a Background or one step
+        I open the shop
+        I pick a shirt
+        I add it to the bag
+        I see the bag total
+          shop.feature:3-6
+          shop.feature:8-11
+      REPEATED STEPS 3 steps in 3 scenarios, a candidate for a Background or one step
+        I open the shop
+        I pick a shirt
+        I add it to the bag
+          shop.feature:3-5
+          shop.feature:8-10
+          shop.feature:13-15
+        every scenario of one feature file starts with these steps: a Background candidate
+      """
+
+  @slice-91 @wip
+  Scenario: A run found only inside a longer repeated run stays quiet
+    Given shop.feature repeats a 4-step run in two of three scenarios
+    When I run "itos-cc dry"
+    Then stdout shows:
+      """
+      REPEATED STEPS 4 steps in 2 scenarios, a candidate for a Background or one step
+        I open the shop
+        I pick a shirt
+        I add it to the bag
+        I see the bag total
+          shop.feature:3-6
+          shop.feature:8-11
+      """
+
+  @slice-91 @wip
+  Scenario: A run every scenario of a feature file starts with is a Background candidate
+    Given shop.feature repeats a 3-step run in three scenarios, two of which go on to a 4th step
+    When I run "itos-cc dry --json"
+    Then the "background" of the sequence of 3 steps is true
+    And the "background" of the sequence of 4 steps is false
+
+  @slice-91 @wip
+  Scenario: A feature file that does not parse is reported and dry still exits 0
+    Given broken.feature is not a Gherkin file
+    When I run "itos-cc dry --json"
+    Then the exit code is 0
+    And the problems hold one "dry.feature.unparsed" for "broken.feature" with the parser's message

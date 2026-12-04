@@ -37,6 +37,43 @@ const (
 `
 )
 
+// shopFeature holds a 3-step run in all three scenarios, a 4-step run in
+// the first two (slice-91).
+const shopFeature = `Feature: Shop
+  Scenario: First
+    Given I open the shop
+    And I pick a shirt
+    And I add it to the bag
+    Then I see the bag total
+  Scenario: Second
+    Given I open the shop
+    And I pick a shirt
+    And I add it to the bag
+    Then I see the bag total
+  Scenario: Third
+    Given I open the shop
+    And I pick a shirt
+    And I add it to the bag
+    Then I leave the shop
+`
+
+// shopFourFeature holds a 4-step run in two scenarios and nothing else the
+// third shares with them.
+const shopFourFeature = `Feature: Shop
+  Scenario: First
+    Given I open the shop
+    And I pick a shirt
+    And I add it to the bag
+    Then I see the bag total
+  Scenario: Second
+    Given I open the shop
+    And I pick a shirt
+    And I add it to the bag
+    Then I see the bag total
+  Scenario: Third
+    Given I wait
+`
+
 func stepSteps(sc *godog.ScenarioContext, d *dryState) {
 	sc.Step(`^basket\.feature and checkout\.feature hold near-duplicate step texts$`, func() error {
 		return d.writeFiles(map[string]string{"basket.feature": basketFeature, "checkout.feature": checkoutFeature})
@@ -47,6 +84,17 @@ func stepSteps(sc *godog.ScenarioContext, d *dryState) {
 	sc.Step(`^cart\.feature repeats a 3-step sequence in two scenarios$`, func() error {
 		return d.writeFile("cart.feature", cartFeature)
 	})
+	sc.Step(`^shop\.feature repeats a 3-step run in three scenarios, two of which go on to a 4th step$`, func() error {
+		return d.writeFile("shop.feature", shopFeature)
+	})
+	sc.Step(`^shop\.feature repeats a 4-step run in two of three scenarios$`, func() error {
+		return d.writeFile("shop.feature", shopFourFeature)
+	})
+	sc.Step(`^broken\.feature is not a Gherkin file$`, func() error {
+		return d.writeFile("broken.feature", "this is not a Gherkin file\n")
+	})
+	sc.Step(`^the "background" of the sequence of (\d+) steps is (true|false)$`, d.sequenceBackground)
+	sc.Step(`^the problems hold one "([^"]*)" for "([^"]*)" with the parser's message$`, d.holdsUnparsed)
 	sc.Step(`^\.metrics/dry\.json has no "steps" key$`, d.snapshotHasNoSteps)
 	sc.Step(`^the "steps" object holds the empty lists "similar" and "sequences"$`, d.stepsAreEmpty)
 	sc.Step(`^"steps" lists each similar group with (.+), and texts with their uses by (.+)$`, d.listsSimilar)
@@ -159,6 +207,46 @@ func (d *dryState) listsSequences(placeKeys string) error {
 		if err := entriesHold(s.(map[string]any)["places"], `"places"`, listed(placeKeys)); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// sequenceBackground is whether the one sequence of n steps the run's
+// object lists has "background" as want says.
+func (d *dryState) sequenceBackground(n int, want string) error {
+	steps, err := d.stepsObject()
+	if err != nil {
+		return err
+	}
+	list, _ := steps["sequences"].([]any)
+	var found []map[string]any
+	for _, s := range list {
+		q := s.(map[string]any)
+		if len(q["steps"].([]any)) == n {
+			found = append(found, q)
+		}
+	}
+	if len(found) != 1 {
+		return fmt.Errorf("%d sequences of %d steps, want one\n%s", len(found), n, d.w.report())
+	}
+	if got, ok := found[0]["background"].(bool); !ok || fmt.Sprint(got) != want {
+		return fmt.Errorf("\"background\" of the sequence of %d steps is %v, want %s\n%s", n, found[0]["background"], want, d.w.report())
+	}
+	return nil
+}
+
+func (d *dryState) holdsUnparsed(rule, file string) error {
+	object, err := d.w.json()
+	if err != nil {
+		return err
+	}
+	problems, _ := object["problems"].([]any)
+	if len(problems) != 1 {
+		return fmt.Errorf("%d problems, want one\n%s", len(problems), d.w.report())
+	}
+	p := problems[0].(map[string]any)
+	if p["rule"] != rule || p["file"] != file || fmt.Sprint(p["message"]) == "" || p["exit"] != float64(1) || object["ok"] != true {
+		return fmt.Errorf("the problem is %v, ok is %v; want rule %s, file %s, a message, exit 1, ok true\n%s", p, object["ok"], rule, file, d.w.report())
 	}
 	return nil
 }
