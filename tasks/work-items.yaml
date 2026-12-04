@@ -6980,8 +6980,8 @@ items:
   - id: slice-88
     title: tests smoke check reads the smoke set from @smoke tags and an //itos-cc:smoke directive, not smoke.yaml
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: []
     kind: slice
     why: >
