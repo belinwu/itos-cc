@@ -6855,8 +6855,8 @@ items:
   - id: slice-86
     title: "tests plan: language-neutral jobs for the smoke set plus the tests a range names, or the whole suite in shards"
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: [slice-85]
     kind: slice
     why: >
