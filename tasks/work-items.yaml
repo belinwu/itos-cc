@@ -6985,20 +6985,6 @@ items:
     title: "tests plan reads only git: no --issue, and the range's diff selects the tests it reaches"
     phase: 1
     owner: donvargax
-    status: doing
+    status: done
     depends_on: []
     kind: slice
-    why: >
-      The person, 2026-12-03 (settled): an item's Done when holds runnable commands and CI never
-      parses it, so tests plan reads only git. Removed: --issue, the Done-when reader and the
-      mvdan.cc/sh go test parsing if nothing else uses it (a BREAKING-CHANGE of plan's interface, a
-      minor release before 1.0). Added: the diff of FROM..TO selects a scenario added or changed in
-      a .feature file (its tags included), every live scenario of a file whose Feature line or
-      Background changed, every live scenario when a Go file of the feature folder's package (the
-      step definitions) changed, a Test function added or changed in a _test.go file, a package's
-      tests when a _test.go helper outside any test changed, and for a changed non-test Go file of
-      package P the tests of P and of every package importing it, test imports included (go list
-      -test -deps, reversed), the scenario runner package never a unit job. go.mod, go.sum or
-      .github/workflows/ changed plans the full suite. sources gain diff <path>. The smoke set and
-      the Scenarios:/Test: trailers stay exactly as they are (an optional override, no extensions).
-      The interface is diff 6.
