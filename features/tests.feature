@@ -612,3 +612,411 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.3.tests.0.except.0" equal to "TestRate"
     And its JSON output has "jobs.3.tests.1.name" equal to "TestRate"
     And its JSON output has "jobs.3.command" equal to "go test ./tax -run '^(TestRate)$' && go test ./tax -skip '^(TestRate)$'"
+
+  # slice-92: tests plan reads only git. The diff of FROM..TO selects tests; no
+  # --issue, no Done when. The cart project's second commit holds the change.
+  @slice-92 @wip
+  Scenario: A scenario added or changed in a feature file is planned, by its ID
+    Given a Go project of a cart feature and two packages
+    And "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        @ID-CART-01 @smoke
+        Scenario: Adding an item
+          When I add an item
+
+        @ID-CART-02
+        Scenario: Removing an item
+          When I remove the item
+
+        @ID-CART-03
+        Scenario: Emptying the cart
+          When I empty the cart
+
+        @ID-CART-04 @wip
+        Scenario: Saving the cart
+          When I save the cart
+
+        @ID-CART-05
+        Scenario: Counting the items
+          When I count the items
+      """
+    And everything is committed with the message:
+      """
+      feat: count the items
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.0.scenarios.0.id" equal to "@ID-CART-01"
+    And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-02"
+    And its JSON output has "jobs.0.scenarios.1.sources.0" equal to "diff features/cart.feature"
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-05"
+    And its JSON output has "jobs.0.scenarios.2.sources.0" equal to "diff features/cart.feature"
+    And its JSON output has "jobs.0.scenarios.3" equal to null
+    And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@smoke,@ID-CART-02,@ID-CART-05' -godog.format=cucumber:go-scenarios-1.cucumber.json"
+    And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$'"
+    And its JSON output has "jobs.2" equal to null
+
+  @slice-92 @wip
+  Scenario: A changed tag line plans its scenario, and a wip scenario is never planned
+    Given a Go project of a cart feature and two packages
+    And "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        @ID-CART-01 @smoke
+        Scenario: Adding an item
+          When I add an item
+
+        @ID-CART-02
+        Scenario: Removing an item
+          When I remove an item
+
+        @ID-CART-03 @fast
+        Scenario: Emptying the cart
+          When I empty the cart
+
+        @ID-CART-04 @wip
+        Scenario: Saving the cart
+          When I save the whole cart
+      """
+    And everything is committed with the message:
+      """
+      docs: tag the cart
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.0.scenarios.1.sources.0" equal to "diff features/cart.feature"
+    And its JSON output has "jobs.0.scenarios.2" equal to null
+    And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@smoke,@ID-CART-03' -godog.format=cucumber:go-scenarios-1.cucumber.json"
+
+  @slice-92 @wip
+  Scenario: A changed Feature line plans every live scenario of its file
+    Given a Go project of a cart feature and two packages
+    And "features/cart.feature" holds:
+      """
+      Feature: The shopping cart
+
+        @ID-CART-01 @smoke
+        Scenario: Adding an item
+          When I add an item
+
+        @ID-CART-02
+        Scenario: Removing an item
+          When I remove an item
+
+        @ID-CART-03
+        Scenario: Emptying the cart
+          When I empty the cart
+
+        @ID-CART-04 @wip
+        Scenario: Saving the cart
+          When I save the cart
+      """
+    And everything is committed with the message:
+      """
+      docs: name the feature
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.0.scenarios.0.id" equal to "@ID-CART-01"
+    And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-02"
+    And its JSON output has "jobs.0.scenarios.1.sources.0" equal to "diff features/cart.feature"
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.0.scenarios.3" equal to null
+    And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@smoke,@ID-CART-02,@ID-CART-03' -godog.format=cucumber:go-scenarios-1.cucumber.json"
+
+  @slice-92 @wip
+  Scenario: A changed Background plans every live scenario of its file
+    Given a Go project of a cart feature and two packages
+    And "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        Background:
+          Given an empty cart
+
+        @ID-CART-01 @smoke
+        Scenario: Adding an item
+          When I add an item
+
+        @ID-CART-02
+        Scenario: Removing an item
+          When I remove an item
+
+        @ID-CART-03
+        Scenario: Emptying the cart
+          When I empty the cart
+
+        @ID-CART-04 @wip
+        Scenario: Saving the cart
+          When I save the cart
+      """
+    And everything is committed with the message:
+      """
+      docs: start from an empty cart
+      """
+    And "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        Background:
+          Given a new empty cart
+
+        @ID-CART-01 @smoke
+        Scenario: Adding an item
+          When I add an item
+
+        @ID-CART-02
+        Scenario: Removing an item
+          When I remove an item
+
+        @ID-CART-03
+        Scenario: Emptying the cart
+          When I empty the cart
+
+        @ID-CART-04 @wip
+        Scenario: Saving the cart
+          When I save the cart
+      """
+    And everything is committed with the message:
+      """
+      docs: say new
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-02"
+    And its JSON output has "jobs.0.scenarios.1.sources.0" equal to "diff features/cart.feature"
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.0.scenarios.3" equal to null
+
+  @slice-92 @wip
+  Scenario: A changed step definition plans every live scenario and no unit job
+    Given a Go project of a cart feature and two packages
+    And "features/features_test.go" holds:
+      """
+      package features
+
+      import "testing"
+
+      func TestFeatures(t *testing.T) {}
+      """
+    And everything is committed with the message:
+      """
+      test: add the runner
+      """
+    And "features/features_test.go" holds:
+      """
+      package features
+
+      import "testing"
+
+      func TestFeatures(t *testing.T) { t.Log("run") }
+      """
+    And everything is committed with the message:
+      """
+      test: run the scenarios
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.0.scenarios.0.id" equal to "@ID-CART-01"
+    And its JSON output has "jobs.0.scenarios.1.id" equal to "@ID-CART-02"
+    And its JSON output has "jobs.0.scenarios.1.sources.0" equal to "diff features/features_test.go"
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.0.scenarios.3" equal to null
+    And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$'"
+    And its JSON output has "jobs.2" equal to null
+
+  @slice-92 @wip
+  Scenario: A Test function added or changed in a test file is planned by its name
+    Given a Go project of a cart feature and two packages
+    And "billing/billing_test.go" holds:
+      """
+      package billing
+
+      import "testing"
+
+      //itoscc:smoke
+      func TestInvoiceTotal(t *testing.T) {}
+
+      func TestRefund(t *testing.T) { t.Log("refund") }
+
+      func TestVoid(t *testing.T) {}
+      """
+    And everything is committed with the message:
+      """
+      test: refund and void
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.1.tests.0.name" equal to "TestInvoiceTotal"
+    And its JSON output has "jobs.1.tests.0.sources.0" equal to "smoke"
+    And its JSON output has "jobs.1.tests.1.name" equal to "TestRefund"
+    And its JSON output has "jobs.1.tests.1.sources.0" equal to "diff billing/billing_test.go"
+    And its JSON output has "jobs.1.tests.2.name" equal to "TestVoid"
+    And its JSON output has "jobs.1.tests.3" equal to null
+    And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal|TestRefund|TestVoid)$'"
+    And its JSON output has "jobs.2" equal to null
+
+  @slice-92 @wip
+  Scenario: A change in a test file outside any Test function plans its package
+    Given a Go project of a cart feature and two packages
+    And "billing/billing_test.go" holds:
+      """
+      package billing
+
+      import "testing"
+
+      //itoscc:smoke
+      func TestInvoiceTotal(t *testing.T) {}
+
+      func TestRefund(t *testing.T) {}
+
+      func helper() int { return 1 }
+      """
+    And everything is committed with the message:
+      """
+      test: add a helper
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.1.tests.0.package" equal to "./billing"
+    And its JSON output has "jobs.1.tests.0.name" equal to ""
+    And its JSON output has "jobs.1.tests.0.sources.0" equal to "diff billing/billing_test.go"
+    And its JSON output has "jobs.1.command" equal to "go test ./billing"
+    And its JSON output has "jobs.2" equal to null
+
+  @slice-92 @wip
+  Scenario: A changed source file plans the tests of its package and of every importer
+    Given a Go project of a cart feature and two packages
+    And "billing/billing.go" holds:
+      """
+      package billing
+
+      func Total() int { return 1 }
+      """
+    And "tax/tax.go" holds:
+      """
+      package tax
+
+      import "example.com/shop/billing"
+
+      func Rate() int { return billing.Total() }
+      """
+    And "ledger/ledger.go" holds:
+      """
+      package ledger
+
+      import "example.com/shop/tax"
+
+      func Sum() int { return tax.Rate() }
+      """
+    And "ledger/ledger_test.go" holds:
+      """
+      package ledger
+
+      import "testing"
+
+      func TestSum(t *testing.T) {}
+      """
+    And "pay/pay_test.go" holds:
+      """
+      package pay
+
+      import (
+      	"testing"
+
+      	"example.com/shop/billing"
+      )
+
+      func TestPay(t *testing.T) { _ = billing.Total() }
+      """
+    And "other/other_test.go" holds:
+      """
+      package other
+
+      import "testing"
+
+      func TestOther(t *testing.T) {}
+      """
+    And everything is committed with the message:
+      """
+      feat: add the billing code
+      """
+    And "billing/billing.go" holds:
+      """
+      package billing
+
+      func Total() int { return 2 }
+      """
+    And everything is committed with the message:
+      """
+      fix: total two
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to false
+    And its JSON output has "jobs.0.scenarios.1" equal to null
+    And its JSON output has "jobs.1.tests.0.package" equal to "./billing"
+    And its JSON output has "jobs.1.tests.0.sources.0" equal to "diff billing/billing.go"
+    And its JSON output has "jobs.1.tests.1.package" equal to "./ledger"
+    And its JSON output has "jobs.1.tests.1.sources.0" equal to "diff billing/billing.go"
+    And its JSON output has "jobs.1.tests.2.package" equal to "./pay"
+    And its JSON output has "jobs.1.tests.3.package" equal to "./tax"
+    And its JSON output has "jobs.1.tests.4" equal to null
+    And its JSON output has "jobs.1.command" equal to "go test ./billing && go test ./ledger && go test ./pay && go test ./tax"
+
+  @slice-92 @wip
+  Scenario: A change to go.mod, go.sum or a workflow plans the full suite, with its reason
+    Given a Go project of a cart feature and two packages
+    And "go.mod" holds:
+      """
+      module example.com/shop
+
+      go 1.23
+      """
+    And everything is committed with the message:
+      """
+      chore: raise go
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to true
+    And its JSON output has "reasons.0" matching "go\.mod"
+    And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
+    And its JSON output has "jobs.1.command" equal to "go test ./billing && go test ./tax"
+    And ".github/workflows/ci.yml" holds:
+      """
+      name: ci
+      """
+    And everything is committed with the message:
+      """
+      ci: add a workflow
+      """
+    When I run "itos-cc tests plan HEAD~1 HEAD --json"
+    Then it exits with code 0
+    And its JSON output has "full" equal to true
+    And its JSON output has "reasons.0" matching "\.github/workflows/ci\.yml"
+    And its JSON output has "jobs.1.command" equal to "go test ./billing && go test ./tax"
+
+  @slice-92 @wip
+  Scenario: tests plan has no --issue, and its help says the diff selects tests
+    When I run "itos-cc tests plan HEAD~1 HEAD --issue issue-12.md --json"
+    Then it exits with code 80
+    And its problems in --json are:
+      | rule           | exit |
+      | flags.unknown  | 80   |
+    When I run "itos-cc help tests plan"
+    Then it exits with code 0
+    And its standard output does not say "--issue"
+    And its standard output does not say "Done when"
+    And its standard output says "diff of FROM..TO"
