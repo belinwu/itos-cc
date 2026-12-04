@@ -92,6 +92,13 @@ type raw struct {
 		Tests *rawTests `yaml:"tests"`
 		Copy  []string  `yaml:"copy"`
 	} `yaml:"mutation"`
+	// Tests is the tests command's key, which its own adapter reads; it is
+	// listed here so the loader's walk accepts it.
+	Tests *struct {
+		Go *struct {
+			Scenarios *string `yaml:"scenarios"`
+		} `yaml:"go"`
+	} `yaml:"tests"`
 }
 
 // rawTests is mutation.tests as decoded.

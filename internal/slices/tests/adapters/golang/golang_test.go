@@ -95,3 +95,18 @@ func TestPackagesReturnWhatTheFilesFail(t *testing.T) {
 		t.Errorf("a file that vanished: %v, %v", packages, err)
 	}
 }
+
+func TestSmokeTestsAreTheTestFunctionsWhoseDocCommentHoldsTheDirective(t *testing.T) {
+	text := "package a\n\nimport \"testing\"\n\n// TestOne is central.\n//\n//itos-cc:smoke\nfunc TestOne(t *testing.T) {}\n\n//itos-cc:smoke\nfunc helper(t *testing.T) {}\n\n// itos-cc:smoke with a space is no directive\nfunc TestTwo(t *testing.T) {}\n\n//itos-cc:smoke\nfunc (s suite) TestThree(t *testing.T) {}\n\nfunc TestFour(t *testing.T) {}\n\n//itos-cc:smoke\nfunc TestFive(t *testing.T) {}\n"
+	if got := golang.SmokeTests("a_test.go", []byte(text)); !slices.Equal(got, []string{"TestOne", "TestFive"}) {
+		t.Errorf("SmokeTests = %q", got)
+	}
+	if got := golang.SmokeTests("a_test.go", []byte("not go at all {")); got != nil {
+		t.Errorf("a file that does not parse gave %q", got)
+	}
+	files := porttest.Files{"go.mod": "module x\n", "a/a_test.go": text, "a/b_test.go": "package a\n\nimport \"testing\"\n\n//itos-cc:smoke\nfunc TestAlpha(t *testing.T) {}\n"}
+	packages, _, err := (golang.Language{}).Packages(t.Context(), files)
+	if err != nil || len(packages) != 1 || !slices.Equal(packages[0].Smoke, []string{"TestAlpha", "TestFive", "TestOne"}) {
+		t.Errorf("packages = %+v, %v", packages, err)
+	}
+}

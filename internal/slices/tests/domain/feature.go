@@ -2,6 +2,7 @@ package domain
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -12,6 +13,9 @@ type Scenario struct {
 	// Live is false for a scenario tagged @wip, itself or by its feature or
 	// rule.
 	Live bool
+	// Tags are all its tags, its own, its rule's and its feature's, in that
+	// order of reading, with their @.
+	Tags []string
 }
 
 // Feature is a feature file: its name from the feature folder and the
@@ -29,6 +33,11 @@ func (f Feature) Live() bool {
 		}
 	}
 	return false
+}
+
+// Has is whether the scenario carries the tag, written with or without its @.
+func (s Scenario) Has(tag string) bool {
+	return slices.Contains(s.Tags, Tag(tag))
 }
 
 // Find is the scenario with the ID id, written with or without its @.
@@ -100,7 +109,7 @@ func ParseFeature(file string, text []byte) Feature {
 
 func (f *Feature) add(own, feature, rule []string) {
 	all := append(append(append([]string{}, feature...), rule...), own...)
-	scenario := Scenario{Live: true}
+	scenario := Scenario{Live: true, Tags: all}
 	for _, tag := range all {
 		if tag == wip {
 			scenario.Live = false

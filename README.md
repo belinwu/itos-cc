@@ -132,7 +132,7 @@ so a misspelt key never passes for an option: its `key` is the path from
 the top (`mutation.exceptions[0].line_txt`), and its fix asks "Did you mean
 `line_text`?" naming each listed key at that place that starts with it or
 is within two edits of it, as the command line's "Did you mean" does, or
-else names the keys listed there (`version, exclude, mutation` at the top
+else names the keys listed there (`version, exclude, mutation, tests` at the top
 level). The keys are `version`, `exclude` and `mutation`, which holds
 `exceptions`, `tests` and `copy`. Remove or rename each key it does not
 list; releases older than this one ignore such a key.
@@ -1372,6 +1372,25 @@ file or not live, an entry lists several scenarios and says no `more`, or a
 file, package or test an entry names is gone. A project with no feature file
 needs an entry for every package with a unit test. `--json` prints the counts
 and the problems.
+
+`itos-cc tests plan FROM TO [--issue FILE]... [--shards N] [--timings FILE]`
+plans the tests a change runs: the smoke set (every live `@smoke` scenario, or
+the tag of `--smoke-tag`, and every Go test whose doc comment holds the line
+`//itos-cc:smoke`; no file lists it), plus the tests named by the
+`Scenarios:` and `Test: <package> <TestName>` trailers of the commits in
+FROM..TO and by the Done when section of each `--issue` file (scenario IDs,
+and `go test` commands read with a shell parser, inside `env`, `sh -c`, `$(...)`,
+after `;`, `&&`, `||` and commas, with redirections). `itos-cc tests plan --full`
+plans the whole suite. The plan falls back to the whole suite, with a reason
+each, when FROM is no commit git can read, a trailer or Done when line names a
+test it cannot read, or an ID is no live scenario. `--shards N` splits each
+kind into N jobs, balanced by `--timings` (longest first, unknown tests at the
+median) or by count. `--json` prints the jobs, each with its name, its
+scenarios or tests and sources, its `command` (one shell line, run with
+`bash -c`) and, for scenarios, the `report` file it writes. The scenario command is a template, set
+under `tests.go.scenarios` of `itos-cc.yaml` (default `go test ./features
+-godog.tags={tags} -godog.format=cucumber:{report}`; `{tags}` is the smoke tag and
+the named IDs, `'@smoke,@ID-CART-07'`, and `{ids}` the IDs without `@`).
 
 `itos-cc tests report [FILE|-]` reads a test run's report, `go test -json` or
 a Cucumber JSON report (godog's, Cucumber.js's, behave's, Cucumber-JVM's),

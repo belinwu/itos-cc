@@ -573,7 +573,7 @@ func (m *memory) inProcessAdapters(r features.Run, stderr io.Writer) (adapters, 
 		Selection: settings.Reader{Source: file},
 		Fresh:     c.Fresh, FreshWorkers: c.FreshWorkers, Repository: c.Repository, PhysicalDir: c.PhysicalDir, Platform: c.Platform,
 		Origin: m.origin,
-		Files:  projectFiles, Languages: []testsdomain.Language{golang.Language{}}, Env: variable(r.Env),
+		Files:  projectFiles, Languages: []testsdomain.Language{golang.Language{}}, CommitLog: memoryCommits{history: m.history(dir)}, Env: variable(r.Env),
 	}
 	finish := func() error {
 		// What the tests command wrote to the project is in the memory too.

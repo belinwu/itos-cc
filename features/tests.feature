@@ -428,7 +428,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     Then it exits with code 0
     And its standard output says "check  hold the smoke file"
 
-  @slice-86 @wip
+  @ID-TESTS-100 @slice-86
   Scenario: plan --full plans every live scenario and every package
     Given a Go project of a cart feature and two packages
     When I run "itos-cc tests plan --full --json"
@@ -451,7 +451,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its standard output says "go-scenarios-1: go test ./features -godog.tags='@ID-CART-01,@ID-CART-02,@ID-CART-03'"
     And its standard output says "go-unit-1: go test ./billing && go test ./tax"
 
-  @slice-86 @wip
+  @ID-TESTS-101 @slice-86
   Scenario: Without a trailer or an issue the plan is the smoke set
     Given a Go project of a cart feature and two packages
     And everything is committed with the message:
@@ -470,7 +470,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$'"
     And its JSON output has "jobs.2" equal to null
 
-  @slice-86 @wip
+  @ID-TESTS-102 @slice-86
   Scenario: Scenarios and Test trailers name tests, their commit as the source
     Given a Go project of a cart feature and two packages
     And everything is committed with the message:
@@ -490,7 +490,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal)$' && go test ./tax -run '^(TestRate)$'"
     And its JSON output has "jobs.1.tests.1.sources.0" matching "^trailer [0-9a-f]{8}$"
 
-  @slice-86 @wip
+  @ID-TESTS-103 @slice-86
   Scenario: A Done when line is read as a shell reads it
     Given a Go project of a cart feature and two packages
     And "issue-12.md" holds:
@@ -520,7 +520,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.1.tests.2.package" equal to "./cart"
     And its JSON output has "jobs.1.tests.2.name" equal to ""
 
-  @slice-86 @wip
+  @ID-TESTS-104 @slice-86
   Scenario: A Done when line is read inside $(...) and after commas
     Given a Go project of a cart feature and two packages
     And "issue-13.md" holds:
@@ -536,7 +536,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "full" equal to false
     And its JSON output has "jobs.1.command" equal to "go test ./billing -run '^(TestInvoiceTotal|TestRefund)$' && go test ./cart -run '^(TestAdd)$' && go test ./pay && go test ./tax -run '^(TestRate)$'"
 
-  @slice-86 @wip
+  @ID-TESTS-105 @slice-86
   Scenario: A Done when line the plan cannot read plans the full suite
     Given a Go project of a cart feature and two packages
     And "issue-14.md" holds:
@@ -556,7 +556,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
     And its JSON output has "jobs.1.command" equal to "go test ./billing && go test ./tax"
 
-  @slice-86 @wip
+  @ID-TESTS-106 @slice-86
   Scenario: An ID that is no live scenario plans the full suite
     Given a Go project of a cart feature and two packages
     And everything is committed with the message:
@@ -572,7 +572,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "reasons.1" matching "@ID-CART-99 is no live scenario"
     And its JSON output has "jobs.0.scenarios.2.id" equal to "@ID-CART-03"
 
-  @slice-86 @wip
+  @ID-TESTS-107 @slice-86
   Scenario: An unreadable FROM plans the full suite, an unreadable TO fails
     Given a Go project of a cart feature and two packages
     When I run "itos-cc tests plan 0000000000000000000000000000000000000000 HEAD --json"
@@ -586,7 +586,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
       | rule          | exit |
       | plan.bad-rev  | 80   |
 
-  @slice-86 @wip
+  @ID-TESTS-108 @slice-86
   Scenario: --full with --shards 2 balances the jobs by a timings file
     Given a Go project of a cart feature and two packages
     And "times.json" holds:
@@ -608,7 +608,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.3.name" equal to "go-unit-2"
     And its JSON output has "jobs.3.command" equal to "go test ./tax"
 
-  @slice-86 @wip
+  @ID-TESTS-109 @slice-86
   Scenario: A timings file that is not there balances the shards by count
     Given a Go project of a cart feature and two packages
     When I run "itos-cc tests plan --full --shards 2 --timings gone.json --json"
@@ -625,7 +625,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
       | rule             | exit |
       | timings.invalid  | 80   |
 
-  @slice-86 @wip
+  @ID-TESTS-110 @slice-86
   Scenario: itos-cc.yaml can override the scenario command template
     Given a Go project of a cart feature and two packages
     And "itos-cc.yaml" holds:
@@ -639,7 +639,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.command" equal to "make scenarios IDS=\"ID-CART-01 ID-CART-02 ID-CART-03\" TAGS='@ID-CART-01,@ID-CART-02,@ID-CART-03' OUT=go-scenarios-1.cucumber.json"
     And its JSON output has "jobs.0.report" equal to "go-scenarios-1.cucumber.json"
 
-  @slice-86 @wip
+  @ID-TESTS-111 @slice-86
   Scenario: tests plan needs a range or --full, and its help is its own
     When I run "itos-cc tests plan --json"
     Then it exits with code 80
@@ -655,7 +655,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its standard output does not say "--smoke FILE"
     And its standard output says "plan.bad-rev"
 
-  @slice-86 @wip
+  @ID-TESTS-112 @slice-86
   Scenario: --smoke-tag picks the smoke scenarios by another tag
     Given a Go project of a cart feature and two packages
     And "features/pay.feature" holds:

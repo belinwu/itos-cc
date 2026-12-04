@@ -30,6 +30,7 @@ import (
 	"github.com/donvargax/itos-cc/internal/slices/mutation/adapters/worktrees"
 	mutation "github.com/donvargax/itos-cc/internal/slices/mutation/domain"
 	"github.com/donvargax/itos-cc/internal/slices/tests/adapters/files"
+	testsgit "github.com/donvargax/itos-cc/internal/slices/tests/adapters/git"
 	"github.com/donvargax/itos-cc/internal/slices/tests/adapters/golang"
 	testsdomain "github.com/donvargax/itos-cc/internal/slices/tests/domain"
 	snapport "github.com/donvargax/itos-cc/internal/snapshot/port"
@@ -101,6 +102,8 @@ type adapters struct {
 	// Languages the adapters that find each language's unit tests.
 	Files     testsdomain.Files
 	Languages []testsdomain.Language
+	// TestsHistory is the commits a plan reads: the repository's git log.
+	CommitLog testsdomain.History
 	// Env is the environment variable lookup the tests command reads, the
 	// step summary's file among them.
 	Env func(name string) string
@@ -109,6 +112,10 @@ type adapters struct {
 // TestsFiles is the tests domain's port to the project's folder, a slice's
 // Ports method.
 func (a adapters) TestsFiles() testsdomain.Files { return a.Files }
+
+// TestsHistory is the tests domain's port to the project's commits, a
+// slice's Ports method.
+func (a adapters) TestsHistory() testsdomain.History { return a.CommitLog }
 
 // TestsEnv is the tests command's port to the environment, a slice's Ports
 // method.
@@ -277,7 +284,7 @@ func diskAdapters(log io.Writer, hold func() (release func())) adapters {
 		Past:     pastCommits(dir, workdir.Git{Dir: dir}, workdir.Disk{}),
 		Coverage: measurer, MutationCoverage: measurer, CoverageCache: snapshots.CoverageCache{Store: metricsdir.Store{}}, Selection: reader,
 		Repository: countedRoot, PhysicalDir: physicalDir, Platform: countedPlatform, Origin: project.OriginAt,
-		Files: files.Disk{}, Languages: []testsdomain.Language{golang.Language{}}, Env: os.Getenv}
+		Files: files.Disk{}, Languages: []testsdomain.Language{golang.Language{}}, CommitLog: testsgit.History{Dir: dir}, Env: os.Getenv}
 }
 
 // pastCommits are the commits --at opens: those of the repository holding

@@ -22,6 +22,8 @@ import (
 type HistoryCommit struct {
 	Files   map[string]string
 	Parents []string
+	// Message is the commit's message, as git commit -m gave it.
+	Message string
 	// Links are the files committed as symbolic links, by path.
 	Links map[string]bool
 }
@@ -69,7 +71,7 @@ func (r *HistoryRepository) Commit(message string) string {
 	if parent := r.head(); parent != "" {
 		parents = []string{parent}
 	}
-	r.Commits[id] = HistoryCommit{Files: maps.Clone(r.Index), Parents: parents, Links: maps.Clone(r.IndexLinks)}
+	r.Commits[id] = HistoryCommit{Files: maps.Clone(r.Index), Parents: parents, Message: message, Links: maps.Clone(r.IndexLinks)}
 	if r.Branch != "" {
 		r.Refs[r.Branch] = id
 	} else {

@@ -46,6 +46,11 @@ var format = shape{keys: []listed{
 			listed{name: "whole"}, listed{name: "support"})}},
 		{name: "copy"},
 	}}},
+	// tests is read by the tests command's own adapter, not by the settings
+	// reader: its language keys are the tests slice's (docs/CONFIG.md).
+	{name: "tests", value: shape{entry: nil, keys: []listed{
+		{name: "go", value: shape{keys: plain("scenarios")}},
+	}}},
 }}
 
 // Extension is the prefix of an extension key, as Docker Compose and

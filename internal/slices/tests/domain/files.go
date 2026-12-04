@@ -45,11 +45,32 @@ type Language interface {
 	// read through files: applies is false, and there are none, when the
 	// project is not of the language.
 	Packages(ctx context.Context, files Files) (packages []Package, applies bool, err error)
+	// Key is the language's key in itos-cc.yaml's tests, such as "go".
+	Key() string
+	// Suite is the package the language's scenarios run from, which the
+	// plan's unit jobs leave out when they run scenarios.
+	Suite() string
+	// Test is the value of a Test trailer as a unit test, when it is one.
+	Test(value string) (TestRef, bool)
+	// Read is what a Done when line names: the language's test commands in
+	// it, and how many it could not read.
+	Read(line string) Mentions
+	// ScenarioTemplate is the default command template for scenarios.
+	ScenarioTemplate() string
+	// Scenarios is template with its placeholders given: the tags that
+	// select a job's scenarios, the @IDs it runs and the report file its
+	// command writes.
+	Scenarios(template string, tags, ids []string, report string) string
+	// Unit is the command that runs the tests, one call a package.
+	Unit(tests []TestRef) string
 }
 
-// Package is a unit of the language's tests: Name as a smoke file names it
-// (Go's, a ./ path), and the Tests it holds, sorted.
+// Package is a unit of the language's tests: Name as the plan names it
+// (Go's, a ./ path), and the Tests it holds, sorted. Smoke are those of them
+// the language marks as the smoke set (Go's: the doc comment line
+// //itos-cc:smoke), sorted.
 type Package struct {
 	Name  string
 	Tests []string
+	Smoke []string
 }

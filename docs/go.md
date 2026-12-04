@@ -187,21 +187,20 @@ a `context.Context` first (decision 30); pure logic takes none.
   (`EntriesOf`), keeps the mutants on its sites (`OnSites`) and calls it stale exactly when
   check does (`FreshnessOf`), over the listed and broad inputs, so check's rule stays here
   (GRAPH-38); cmd binds graph's port to it. The legacy `mutate` package is retired.
-- `internal/slices/tests` is the tests group's slice (slice-85): `tests smoke check` today, `plan` and
-  `report` after it, a group whose `smoke` is a group of its own (`dispatch` and `cli.Dispatch` walk
+- `internal/slices/tests` is the tests group's slice (slice-85): `tests smoke check`, `tests report` and `tests plan` (slice-86), a group whose `smoke` is a group of its own (`dispatch` and `cli.Dispatch` walk
   a group's groups). `internal/slices/tests/domain` is its own language-neutral domain, on the
   `domain` and `domain-io` rules: `ParseFeature` reads a feature file's scenarios and their `@ID-...`
   tags (a scenario is live unless it, its rule or its feature is `@wip`), `ParseSmoke` the smoke
   file's entries and `Check` holds them to the project (`Gather` reads it through the ports), each
   finding a rule of `docs/CLI.md`. It reads the project only through `Files` (`List`, which leaves
   out the folders `Skipped` names, and `Read`, found or not), declared beside the values, and learns
-  a language's unit tests through `Language` (`Name`, `Packages`), one adapter each. Its fake,
+  a language's unit tests through `Language` (`Name`, `Packages`, and for the plan `Key`, `Suite`, `Test`, `Read`, `ScenarioTemplate`, `Scenarios`, `Unit`), one adapter each, and the commits of a range through `History`; `MakePlan` is the plan (its smoke set the scenarios tagged with the smoke tag and each package's `Smoke` tests, which Go's adapter reads from the `//itos-cc:smoke` directive in `SmokeTests`), `ReadProject` reads the features and packages with no smoke file, `DoneWhen` an issue's Done when lines, `ParseTrailers` a message's trailers and `ParseConfig` the tests key of itos-cc.yaml. Its fake,
   `domain/porttest.Files`, and `FilesContract` are held by the disk adapter too.
   `internal/slices/tests/adapters/files` is `Files` over the disk and
   `internal/slices/tests/adapters/golang` is Go's `Language`: a project is Go's when go.mod is at its
   root, its packages the folders of its `_test.go` files named as `./` paths, their tests the
-  top-level `TestXxx(*testing.T)` functions, found by Go's parser, never by running go. cmd binds
-  both (`Files`, `Languages`), the in-process driver `Files` over its memory.
+  top-level `TestXxx(*testing.T)` functions, found by Go's parser, never by running go. Go's `Read` parses Done when commands with `mvdan.cc/sh/v3/syntax`. `internal/slices/tests/adapters/git` is `History` over git log; cmd binds
+  them (`Files`, `Languages`, `CommitLog`), the in-process driver `Files` over its memory and `CommitLog` over the fixture repository (`cmd/itos-cc/scenarios_tests_history_test.go`).
 - `internal/slices/mutation/adapters` holds the mutation slice's own adapters (ADR-0051), each
   in a subpackage of its name with a depguard rule of its own, as every adapter has:
   `testtools`, mutation's `Toolchain` and `TestLister`, and `testinputs`, its `Fingerprints`

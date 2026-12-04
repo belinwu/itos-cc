@@ -44,6 +44,7 @@ func (Language) Packages(ctx context.Context, files domain.Files) ([]domain.Pack
 		}
 	}
 	tests := map[string][]string{}
+	smoke := map[string][]string{}
 	for _, name := range names {
 		if !strings.HasSuffix(name, "_test.go") || slices.ContainsFunc(modules, func(m string) bool { return strings.HasPrefix(name, m) }) {
 			continue
@@ -61,11 +62,14 @@ func (Language) Packages(ctx context.Context, files domain.Files) ([]domain.Pack
 			pkg = "./" + dir
 		}
 		tests[pkg] = append(tests[pkg], testsIn(name, text)...)
+		smoke[pkg] = append(smoke[pkg], SmokeTests(name, text)...)
 	}
 	var packages []domain.Package
 	for pkg, found := range tests {
 		slices.Sort(found)
-		packages = append(packages, domain.Package{Name: pkg, Tests: slices.Compact(found)})
+		marked := smoke[pkg]
+		slices.Sort(marked)
+		packages = append(packages, domain.Package{Name: pkg, Tests: slices.Compact(found), Smoke: slices.Compact(marked)})
 	}
 	slices.SortFunc(packages, func(a, b domain.Package) int { return strings.Compare(a.Name, b.Name) })
 	return packages, true, nil
@@ -108,4 +112,33 @@ func isTest(fn *ast.FuncDecl) bool {
 	}
 	sel, ok := star.X.(*ast.SelectorExpr)
 	return ok && sel.Sel.Name == "T"
+}
+
+// SmokeDirective is the line of a Test function's doc comment that puts it in
+// the smoke set.
+const SmokeDirective = "//itos-cc:smoke"
+
+// SmokeTests are the Test functions of a _test.go file's text whose doc
+// comment holds a line that is SmokeDirective, as Go's own directives are
+// written, with no space after the slashes. A file that does not parse yields
+// the functions the parser read before the error.
+func SmokeTests(name string, text []byte) []string {
+	file, _ := parser.ParseFile(token.NewFileSet(), name, text, parser.SkipObjectResolution|parser.ParseComments)
+	if file == nil {
+		return nil
+	}
+	var marked []string
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Recv != nil || fn.Doc == nil || !isTest(fn) {
+			continue
+		}
+		for _, c := range fn.Doc.List {
+			if strings.TrimSpace(c.Text) == SmokeDirective {
+				marked = append(marked, fn.Name.Name)
+				break
+			}
+		}
+	}
+	return marked
 }

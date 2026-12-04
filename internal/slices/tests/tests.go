@@ -34,6 +34,7 @@ var Command = cli.Declaration{
 // CLI is one invocation's tests group and its subcommands.
 type CLI struct {
 	Smoke  Smoke  `cmd:"" help:"the smoke set: one live scenario of each feature file, and unit tests"`
+	Plan   Plan   `cmd:"" help:"plan the tests a change runs: the smoke set and what its commits and issues name, in sharded jobs"`
 	Report Report `cmd:"" help:"read a test run's report: its log, skipped tests, timings, step summary and nightly issue body"`
 }
 
@@ -72,6 +73,8 @@ run in place of every one, and the unit tests of the language's packages.`,
 type Handler struct {
 	Files     domain.Files
 	Languages []domain.Language
+	// History is the project's commits, the range a plan reads.
+	History domain.History
 	// Env is an environment variable's value, "" when it is not set.
 	Env func(name string) string
 }
@@ -81,10 +84,11 @@ type Handler struct {
 type Ports interface {
 	TestsFiles() domain.Files
 	TestsLanguages() []domain.Language
+	TestsHistory() domain.History
 	TestsEnv() func(name string) string
 }
 
 // NewHandler is the handler over p's files and languages.
 func NewHandler(_ context.Context, p Ports) (Handler, error) {
-	return Handler{Files: p.TestsFiles(), Languages: p.TestsLanguages(), Env: p.TestsEnv()}, nil
+	return Handler{Files: p.TestsFiles(), Languages: p.TestsLanguages(), History: p.TestsHistory(), Env: p.TestsEnv()}, nil
 }

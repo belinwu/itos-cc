@@ -3,7 +3,9 @@ package domain_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/donvargax/itos-cc/internal/slices/tests/domain"
@@ -130,3 +132,25 @@ func TestGatherReturnsWhatThePortsFail(t *testing.T) {
 		t.Errorf("a bad smoke file = %v", err)
 	}
 }
+
+func (language) Key() string   { return "fake" }
+func (language) Suite() string { return "./suite" }
+func (language) Test(value string) (domain.TestRef, bool) {
+	pkg, name, ok := strings.Cut(value, " ")
+	return domain.TestRef{Package: pkg, Name: name}, ok
+}
+func (language) Read(line string) domain.Mentions {
+	line = strings.TrimSpace(line)
+	if strings.HasPrefix(line, "run ") {
+		return domain.Mentions{Tests: []domain.TestRef{{Package: strings.TrimPrefix(line, "run ")}}}
+	}
+	if strings.HasPrefix(line, "bad ") {
+		return domain.Mentions{Unread: 2}
+	}
+	return domain.Mentions{}
+}
+func (language) ScenarioTemplate() string { return "scenarios {tags} {report}" }
+func (language) Scenarios(template string, tags, ids []string, report string) string {
+	return template + " " + strings.Join(tags, "+") + " " + strings.Join(ids, "+") + " " + report
+}
+func (language) Unit(tests []domain.TestRef) string { return fmt.Sprint(tests) }

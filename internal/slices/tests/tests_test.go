@@ -18,16 +18,19 @@ import (
 )
 
 type ports struct {
-	files domain.Files
+	files     domain.Files
+	languages []domain.Language
+	history   domain.History
 }
 
 func (p ports) TestsFiles() domain.Files          { return p.files }
-func (p ports) TestsLanguages() []domain.Language { return nil }
+func (p ports) TestsLanguages() []domain.Language { return p.languages }
 func (p ports) TestsEnv() func(string) string     { return func(string) string { return "" } }
+func (p ports) TestsHistory() domain.History      { return p.history }
 
 func run(t *testing.T, files domain.Files, c Check) (code int, stdout, stderr string) {
 	t.Helper()
-	h, err := NewHandler(t.Context(), ports{files})
+	h, err := NewHandler(t.Context(), ports{files: files})
 	if err != nil {
 		t.Fatal(err)
 	}
