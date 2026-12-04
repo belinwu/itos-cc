@@ -6977,8 +6977,8 @@ items:
   - id: slice-91
     title: dry reports closed repeated step runs, and names a feature file it cannot parse
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: []
     kind: slice
     why: >
