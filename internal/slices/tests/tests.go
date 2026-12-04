@@ -1,6 +1,6 @@
 // Package tests is the tests command group, a slice named for it: which
 // tests a project's CI runs, whatever the language. Scenarios are Gherkin
-// feature files and their @ID-... tags; the smoke file, a commit's trailers
+// feature files and their @ID-... tags; the @smoke tag, a commit's trailers
 // and an issue's Done when lines all name those IDs. The group's own domain,
 // its domain subpackage, is language-neutral and reads the project only
 // through its Files port; what differs by language, how its unit tests are
@@ -33,7 +33,7 @@ var Command = cli.Declaration{
 
 // CLI is one invocation's tests group and its subcommands.
 type CLI struct {
-	Smoke  Smoke  `cmd:"" help:"the smoke set: one live scenario of each feature file, and unit tests"`
+	Smoke  Smoke  `cmd:"" help:"the smoke set: a @smoke scenario of each feature file, and unit tests"`
 	Plan   Plan   `cmd:"" help:"plan the tests a change runs: the smoke set and what its commits and issues name, in sharded jobs"`
 	Report Report `cmd:"" help:"read a test run's report: its log, skipped tests, timings, step summary and nightly issue body"`
 }
@@ -43,27 +43,28 @@ func (CLI) Contract() cli.Contract {
 	return cli.Contract{About: `
 Decides which tests a project's CI runs, with no planner script of the
 project's own. Scenarios are Gherkin .feature files and their @ID-... tags
-whatever the language; the smoke file, a commit's trailers and an issue's
+whatever the language; the @smoke tag, a commit's trailers and an issue's
 Done when lines all name those IDs. What differs by language, how its unit
 tests are named and found, is one adapter each; Go's is the first.
-tests smoke check holds the smoke file, features/smoke.yaml, complete, live
-and free of what no longer exists. tests report reads a run's go test -json
+tests smoke check holds the smoke set, the @smoke scenarios and the
+//itoscc:smoke tests, complete and live. tests report reads a run's go test -json
 or Cucumber JSON report: its log, the skipped tests, timings, a step summary.`, Examples: []string{
 		"itos-cc tests smoke check",
 		"itos-cc tests report unit.json --timings timings.json",
 	}}
 }
 
-// Smoke is the smoke group: the smoke file's commands.
+// Smoke is the smoke group: the smoke set's commands.
 type Smoke struct {
-	Check Check `cmd:"" help:"hold the smoke file complete, live and free of what no longer exists"`
+	Check Check `cmd:"" help:"hold the smoke set, the @smoke scenarios and //itoscc:smoke tests, complete and live"`
 }
 
 // Contract is the smoke group's description and examples.
 func (Smoke) Contract() cli.Contract {
 	return cli.Contract{About: `
-The smoke set: one live scenario of each feature file, which a push's CI can
-run in place of every one, and the unit tests of the language's packages.`,
+The smoke set: one live @smoke scenario of each feature file, which a push's
+CI can run in place of every one, and the //itoscc:smoke unit tests of the
+language's packages.`,
 		Examples: []string{"itos-cc tests smoke check --json"}}
 }
 

@@ -6,10 +6,12 @@ import (
 	"strings"
 )
 
-// Scenario is a scenario of a feature file that carries an ID tag.
+// Scenario is a scenario of a feature file.
 type Scenario struct {
-	// ID is the tag, with its @, such as @ID-CART-01.
+	// ID is the tag, with its @, such as @ID-CART-01, "" when it has none.
 	ID string
+	// Line is the line of the scenario's keyword, from 1.
+	Line int
 	// Live is false for a scenario tagged @wip, itself or by its feature or
 	// rule.
 	Live bool
@@ -18,14 +20,14 @@ type Scenario struct {
 	Tags []string
 }
 
-// Feature is a feature file: its name from the feature folder and the
-// scenarios of it that carry an ID.
+// Feature is a feature file: its name from the feature folder and its
+// scenarios.
 type Feature struct {
 	File      string
 	Scenarios []Scenario
 }
 
-// Live is whether the file has a live scenario with an ID.
+// Live is whether the file has a live scenario.
 func (f Feature) Live() bool {
 	for _, s := range f.Scenarios {
 		if s.Live {
@@ -51,7 +53,7 @@ func (f Feature) Find(id string) (Scenario, bool) {
 	return Scenario{}, false
 }
 
-// Tag is an ID written with its @.
+// Tag is a tag written with its @.
 func Tag(id string) string {
 	id = strings.TrimSpace(id)
 	if !strings.HasPrefix(id, "@") {
@@ -76,7 +78,7 @@ func ParseFeature(file string, text []byte) Feature {
 	f := Feature{File: file}
 	var pending, featureTags, ruleTags []string
 	fence := ""
-	for _, line := range strings.Split(string(text), "\n") {
+	for n, line := range strings.Split(string(text), "\n") {
 		line = strings.TrimSpace(line)
 		if fence != "" {
 			if line == fence {
@@ -96,7 +98,7 @@ func ParseFeature(file string, text []byte) Feature {
 		case strings.HasPrefix(line, ruleKeyword):
 			ruleTags, pending = pending, nil
 		case isScenario(line):
-			f.add(pending, featureTags, ruleTags)
+			f.add(n+1, pending, featureTags, ruleTags)
 			pending = nil
 		case line != "" && !strings.HasPrefix(line, "#"):
 			// A step, a table, Background, Examples: tags before one belong
@@ -107,9 +109,9 @@ func ParseFeature(file string, text []byte) Feature {
 	return f
 }
 
-func (f *Feature) add(own, feature, rule []string) {
+func (f *Feature) add(line int, own, feature, rule []string) {
 	all := append(append(append([]string{}, feature...), rule...), own...)
-	scenario := Scenario{Live: true, Tags: all}
+	scenario := Scenario{Line: line, Live: true, Tags: all}
 	for _, tag := range all {
 		if tag == wip {
 			scenario.Live = false
@@ -118,9 +120,7 @@ func (f *Feature) add(own, feature, rule []string) {
 			scenario.ID = tag
 		}
 	}
-	if scenario.ID != "" {
-		f.Scenarios = append(f.Scenarios, scenario)
-	}
+	f.Scenarios = append(f.Scenarios, scenario)
 }
 
 // isScenario is whether line starts a scenario: Scenario:, Scenario Outline:,

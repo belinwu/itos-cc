@@ -47,8 +47,8 @@
       why: an example scored from its lines, branches, mocks and assertions, the measure every action rests on
 - file: tests.feature
   scenarios:
-    - id: "@ID-TESTS-01"
-      why: a smoke file naming one live scenario of its feature file passes the check, the fixture every other case departs from
+    - id: "@ID-TESTS-300"
+      why: a feature file with a live @smoke scenario passes the check, the fixture every other case departs from
 - file: tests_report.feature
   scenarios:
     - id: "@ID-TESTS-200"

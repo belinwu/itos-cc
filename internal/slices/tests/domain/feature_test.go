@@ -10,7 +10,7 @@ import (
 func ids(f domain.Feature, live bool) []string {
 	var out []string
 	for _, s := range f.Scenarios {
-		if s.Live == live {
+		if s.Live == live && s.ID != "" {
 			out = append(out, s.ID)
 		}
 	}
@@ -68,10 +68,19 @@ func TestAFeatureWithOnlyHeldBackScenariosIsNotLive(t *testing.T) {
 	if f.Live() {
 		t.Error("a file of @wip scenarios is live")
 	}
-	if _, ok := f.Find("ID-L-01"); !ok {
-		t.Error("Find does not take an ID without its @")
+}
+
+func TestParseFeatureKeepsAScenarioWithNoIDItsLineAndItsOwnFeatureAndRuleTags(t *testing.T) {
+	text := "@smoke\nFeature: Cart\n\n  Scenario: bare\n\n  @core\n  Rule: stock\n  @wip\n  Scenario: held\n"
+	f := domain.ParseFeature("cart.feature", []byte(text))
+	if len(f.Scenarios) != 2 || f.Scenarios[0].Line != 4 || f.Scenarios[1].Line != 9 {
+		t.Fatalf("scenarios = %+v", f.Scenarios)
 	}
-	if _, ok := f.Find("@ID-L-02"); ok {
-		t.Error("Find found a scenario the file lacks")
+	bare, held := f.Scenarios[0], f.Scenarios[1]
+	if !bare.Live || !bare.Has("@smoke") || !bare.Has("smoke") || bare.Has("@core") {
+		t.Errorf("bare = %+v", bare)
+	}
+	if held.Live || !held.Has("@smoke") || !held.Has("@core") {
+		t.Errorf("held = %+v", held)
 	}
 }

@@ -39,19 +39,25 @@ func run(t *testing.T, files domain.Files, c Check) (code int, stdout, stderr st
 	return code, out.String(), errOut.String()
 }
 
-var cart = "Feature: Cart\n\n  @ID-CART-01\n  Scenario: a\n\n  @ID-CART-02\n  Scenario: b\n"
+var cart = "Feature: Cart\n\n  @smoke @ID-CART-01\n  Scenario: a\n\n  @ID-CART-02\n  Scenario: b\n"
 
-func TestRunSaysACompleteSmokeFileIsComplete(t *testing.T) {
-	files := porttest.Files{"features/cart.feature": cart, "features/smoke.yaml": "- file: cart.feature\n  scenarios:\n    - id: \"@ID-CART-01\"\n"}
-	code, stdout, stderr := run(t, files, Check{Features: "features"})
-	if code != 0 || stdout != "smoke file complete: 1 feature file, 1 scenario, 0 unit tests\n" || stderr != "" {
+func TestRunSaysACompleteSmokeSetIsComplete(t *testing.T) {
+	code, stdout, stderr := run(t, porttest.Files{"features/cart.feature": cart}, Check{Features: "features", SmokeTag: "@smoke"})
+	if code != 0 || stdout != "smoke set complete: 1 feature file, 1 scenario, 0 unit tests\n" || stderr != "" {
 		t.Errorf("code %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
 
+func TestRunTakesTheSmokeTagWithOrWithoutItsAt(t *testing.T) {
+	files := porttest.Files{"features/cart.feature": "Feature: Cart\n\n  @core @ID-CART-01\n  Scenario: a\n"}
+	if code, _, _ := run(t, files, Check{Features: "features", SmokeTag: "core"}); code != 0 {
+		t.Errorf("code = %d", code)
+	}
+}
+
 func TestRunWordsEachFindingAsAProblemWithItsFix(t *testing.T) {
-	files := porttest.Files{"specs/cart.feature": cart, "ci.yaml": "- file: cart.feature\n  scenarios:\n    - id: \"@ID-CART-01\"\n    - id: \"@ID-CART-07\"\n- package: ./a\n- file: gone.feature\n"}
-	code, stdout, stderr := run(t, files, Check{Features: "specs", Smoke: "ci.yaml", JSON: true})
+	files := porttest.Files{"specs/cart.feature": "Feature: Cart\n\n  @ID-CART-01\n  Scenario: a\n\n  @smoke @wip\n  Scenario: b\n"}
+	code, stdout, stderr := run(t, files, Check{Features: "specs", SmokeTag: "@smoke", JSON: true})
 	if code != cli.CodeNo {
 		t.Errorf("code = %d", code)
 	}
@@ -59,6 +65,7 @@ func TestRunWordsEachFindingAsAProblemWithItsFix(t *testing.T) {
 		OK       bool `json:"ok"`
 		Problems []struct {
 			Rule, Message, Fix, File string
+			Line                     int
 		}
 	}
 	if err := json.Unmarshal([]byte(stdout), &object); err != nil {
@@ -67,39 +74,26 @@ func TestRunWordsEachFindingAsAProblemWithItsFix(t *testing.T) {
 	var rules []string
 	for _, p := range object.Problems {
 		rules = append(rules, p.Rule)
-		if p.Fix == "" || !strings.Contains(p.Fix, "ci.yaml") {
-			t.Errorf("%s has fix %q, not naming the smoke file", p.Rule, p.Fix)
+		if p.Fix == "" || p.File != "cart.feature" {
+			t.Errorf("%s has fix %q and file %q", p.Rule, p.Fix, p.File)
 		}
 	}
-	if got, want := strings.Join(rules, " "), "smoke.no-scenario smoke.more-missing smoke.no-package smoke.no-file"; got != want || object.OK || stderr != "" {
+	if got, want := strings.Join(rules, " "), "smoke.wip smoke.missing"; got != want || object.OK || stderr != "" {
 		t.Errorf("rules %q, ok %v, stderr %q", got, object.OK, stderr)
 	}
+	if object.Problems[0].Line != 7 {
+		t.Errorf("the wip problem's line = %d", object.Problems[0].Line)
+	}
 }
 
-func TestRunWordsAPackageWithNoLanguageAndEachPackageFinding(t *testing.T) {
-	files := porttest.Files{"features/smoke.yaml": "- package: ./a\n"}
-	_, _, stderr := run(t, files, Check{Features: "features"})
-	if !strings.Contains(stderr, "./a has no tests") {
-		t.Errorf("stderr = %q", stderr)
+func TestProblemOfWordsAPackageAndAScenarioByItsID(t *testing.T) {
+	p := problemOf(domain.Finding{Rule: domain.Missing, Subject: "./a", Package: true}, "@smoke")
+	if !strings.Contains(p.Message, "./a has a Test function and no //itoscc:smoke test") || p.Fix == "" || p.Subject("file") != "./a" {
+		t.Errorf("%+v", p)
 	}
-	for _, f := range []domain.Finding{
-		{Rule: domain.Unlisted, Subject: "./a", Package: true},
-		{Rule: domain.NoPackage, Subject: "./a", Package: true},
-		{Rule: domain.NoTest, Subject: "./a", ID: "TestA", Package: true},
-	} {
-		if p := problemOf(f, "s.yaml", "Go"); p.Message == "" || p.Fix == "" || p.Subject("file") != "./a" {
-			t.Errorf("%+v is %+v", f, p)
-		}
-	}
-	if p := problemOf(domain.Finding{Rule: domain.NoPackage, Subject: "./a"}, "s.yaml", "Go"); !strings.Contains(p.Message, "no Go tests") {
+	p = problemOf(domain.Finding{Rule: domain.WIP, Subject: "a.feature", ID: "@ID-A-01"}, "@core")
+	if !strings.Contains(p.Message, "@ID-A-01 of a.feature is tagged @core and @wip") {
 		t.Errorf("message = %q", p.Message)
-	}
-}
-
-func TestRunRefusesASmokeFileThatIsNoList(t *testing.T) {
-	code, _, stderr := run(t, porttest.Files{"features/smoke.yaml": "file: a\n"}, Check{Features: "features"})
-	if code != cli.CodeUsage || !strings.Contains(stderr, "features/smoke.yaml is not a list of entries") {
-		t.Errorf("code %d, stderr %q", code, stderr)
 	}
 }
 

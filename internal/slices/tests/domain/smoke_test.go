@@ -12,9 +12,7 @@ import (
 	"github.com/donvargax/itos-cc/internal/slices/tests/domain/porttest"
 )
 
-func cart() domain.Feature {
-	return domain.ParseFeature("cart.feature", []byte("Feature: Cart\n\n  @ID-CART-01\n  Scenario: a\n\n  @ID-CART-02\n  Scenario: b\n\n  @ID-CART-03 @wip\n  Scenario: c\n"))
-}
+func feature(file, text string) domain.Feature { return domain.ParseFeature(file, []byte(text)) }
 
 func rules(r domain.Report) []string {
 	var out []string
@@ -24,112 +22,91 @@ func rules(r domain.Report) []string {
 	return out
 }
 
-func TestCheckCountsWhatACompleteSmokeFileLists(t *testing.T) {
-	entries := []domain.Entry{
-		{File: "cart.feature", More: "two paths", Scenarios: []domain.SmokeScenario{{ID: "@ID-CART-01"}, {ID: "ID-CART-02"}}},
-		{Package: "./cart", Tests: []domain.SmokeTest{{Name: "TestAdd"}}},
+func TestCheckCountsTheSmokeSetOfACompleteProject(t *testing.T) {
+	p := domain.Project{
+		Features: []domain.Feature{feature("cart.feature", "Feature: Cart\n\n  @smoke @ID-CART-01\n  Scenario: a\n\n  @smoke @ID-CART-02\n  Scenario: b\n\n  @ID-CART-03 @wip\n  Scenario: c\n")},
+		Packages: []domain.Package{{Name: "./cart", Tests: []string{"TestAdd", "TestDrop"}, Smoke: []string{"TestAdd"}}},
+		Language: "Go",
 	}
-	r := domain.Check(entries, domain.Project{Features: []domain.Feature{cart()}, Packages: []domain.Package{{Name: "./cart", Tests: []string{"TestAdd"}}}, Language: "Go"})
+	r := domain.Check(p, "@smoke")
 	if len(r.Findings) != 0 || r.Files != 1 || r.Scenarios != 2 || r.UnitTests != 1 {
 		t.Errorf("report = %+v", r)
 	}
 }
 
-func TestCheckFindsEachWayTheSmokeFileIsStale(t *testing.T) {
-	entries := []domain.Entry{
-		{File: "cart.feature", Scenarios: []domain.SmokeScenario{{ID: "@ID-CART-01"}, {ID: "@ID-CART-03"}, {ID: "@ID-CART-09"}}},
-		{File: "gone.feature"},
-		{Package: "./cart", Tests: []domain.SmokeTest{{Name: "TestGone"}}},
-		{Package: "./none"},
-		{Package: "./empty"},
-	}
-	r := domain.Check(entries, domain.Project{Features: []domain.Feature{cart()}, Packages: []domain.Package{{Name: "./cart", Tests: []string{"TestAdd"}}, {Name: "./empty"}}})
-	want := []string{
-		"smoke.not-live cart.feature @ID-CART-03",
-		"smoke.no-scenario cart.feature @ID-CART-09",
-		"smoke.more-missing cart.feature ",
-		"smoke.no-file gone.feature ",
-		"smoke.no-test ./cart TestGone",
-		"smoke.no-package ./none ",
-		"smoke.no-package ./empty ",
-	}
-	if got := rules(r); !slices.Equal(got, want) {
+func TestCheckFindsAFileWithALiveScenarioAndNoLiveSmokeOne(t *testing.T) {
+	p := domain.Project{Features: []domain.Feature{
+		feature("a.feature", "Feature: A\n\n  @ID-A-01\n  Scenario: a\n"),
+		feature("b.feature", "Feature: B\n\n  @ID-B-01\n  Scenario: a\n\n  @smoke @ID-B-02 @wip\n  Scenario: b\n"),
+		feature("c.feature", "Feature: C\n\n  @ID-C-01 @wip\n  Scenario: a\n"),
+		feature("d.feature", "Feature: D\n\n  Scenario: bare\n"),
+	}}
+	got := rules(domain.Check(p, "@smoke"))
+	want := []string{"smoke.missing a.feature ", "smoke.wip b.feature @ID-B-02", "smoke.missing b.feature ", "smoke.missing d.feature "}
+	if !slices.Equal(got, want) {
 		t.Errorf("findings = %q, want %q", got, want)
 	}
 }
 
-func TestCheckNeedsAnEntryForEachLiveFileAndWithNoFeatureEachTestedPackage(t *testing.T) {
-	later := domain.ParseFeature("later.feature", []byte("Feature: Later\n\n  @ID-L-01 @wip\n  Scenario: x\n"))
-	packages := []domain.Package{{Name: "./a", Tests: []string{"TestA"}}, {Name: "./b"}}
-	r := domain.Check(nil, domain.Project{Features: []domain.Feature{cart(), later}, Packages: packages})
-	if got, want := rules(r), []string{"smoke.unlisted cart.feature "}; !slices.Equal(got, want) {
-		t.Errorf("with features: %q, want %q", got, want)
-	}
-	r = domain.Check(nil, domain.Project{Packages: packages})
-	if got, want := rules(r), []string{"smoke.unlisted ./a "}; !slices.Equal(got, want) || !r.Findings[0].Package {
-		t.Errorf("with none: %q, want %q", got, want)
+func TestCheckNamesAWipSmokeScenarioWithNoIDByItsLine(t *testing.T) {
+	p := domain.Project{Features: []domain.Feature{feature("a.feature", "@smoke\nFeature: A\n\n  @wip\n  Scenario: a\n")}}
+	r := domain.Check(p, "@smoke")
+	if len(r.Findings) != 1 || r.Findings[0].Rule != domain.WIP || r.Findings[0].Line != 5 || r.Findings[0].ID != "" {
+		t.Errorf("findings = %+v", r.Findings)
 	}
 }
 
-func TestParseSmokeReadsAListAndRefusesWhatIsNone(t *testing.T) {
-	entries, err := domain.ParseSmoke([]byte("- file: a.feature\n  more: why\n  scenarios:\n    - id: \"@ID-A-01\"\n      why: w\n- package: ./a\n  tests:\n    - name: TestA\n      why: w\n"))
-	if err != nil || len(entries) != 2 || entries[0].Scenarios[0].ID != "@ID-A-01" || entries[1].Tests[0].Name != "TestA" {
-		t.Errorf("entries = %+v, %v", entries, err)
+func TestCheckReadsTheTagItIsGiven(t *testing.T) {
+	p := domain.Project{Features: []domain.Feature{feature("a.feature", "Feature: A\n\n  @core @ID-A-01\n  Scenario: a\n")}}
+	if got := rules(domain.Check(p, "@smoke")); len(got) != 1 {
+		t.Errorf("findings = %q", got)
 	}
-	if entries, err := domain.ParseSmoke(nil); err != nil || entries != nil {
-		t.Errorf("empty = %+v, %v", entries, err)
+	if r := domain.Check(p, "@core"); len(r.Findings) != 0 || r.Scenarios != 1 {
+		t.Errorf("report = %+v", r)
 	}
-	if _, err := domain.ParseSmoke([]byte("file: a.feature\n")); !errors.Is(err, domain.ErrSmoke) {
-		t.Errorf("a mapping is %v, not ErrSmoke", err)
+}
+
+func TestCheckNeedsADirectiveTestInEachPackageOnlyWithNoFeatureFile(t *testing.T) {
+	packages := []domain.Package{
+		{Name: "./a", Tests: []string{"TestA"}, Smoke: []string{"TestA"}},
+		{Name: "./b", Tests: []string{"TestB"}},
+		{Name: "./c"},
+	}
+	got := rules(domain.Check(domain.Project{Packages: packages}, "@smoke"))
+	if !slices.Equal(got, []string{"smoke.missing ./b "}) {
+		t.Errorf("findings = %q", got)
+	}
+	with := domain.Project{Packages: packages, Features: []domain.Feature{feature("a.feature", "Feature: A\n")}}
+	if r := domain.Check(with, "@smoke"); len(r.Findings) != 0 {
+		t.Errorf("findings = %+v", r.Findings)
 	}
 }
 
 type language struct {
-	applies bool
-	err     error
+	applies  bool
+	packages []domain.Package
+	err      error
 }
 
-func (language) Name() string { return "Fake" }
+func (language) Name() string { return "Go" }
 func (l language) Packages(context.Context, domain.Files) ([]domain.Package, bool, error) {
-	return []domain.Package{{Name: "./p", Tests: []string{"TestP"}}}, l.applies, l.err
+	return l.packages, l.applies, l.err
 }
 
-func TestGatherReadsFeaturesFromTheFolderAndTheFirstLanguageThatApplies(t *testing.T) {
-	files := porttest.Files{
-		"specs/cart.feature":     "Feature: Cart\n\n  @ID-CART-01\n  Scenario: a\n",
-		"specs/sub/pay.feature":  "Feature: Pay\n\n  @ID-PAY-01\n  Scenario: a\n",
-		"specs/notes.txt":        "not a feature",
-		"features/other.feature": "Feature: Other\n",
-		"ci/smoke.yaml":          "- package: ./p\n",
-	}
-	entries, p, err := domain.Gather(t.Context(), files, []domain.Language{language{}, language{applies: true}}, "specs/", "ci/smoke.yaml")
-	if err != nil || len(entries) != 1 || p.Language != "Fake" || len(p.Packages) != 1 {
-		t.Fatalf("entries %+v, project %+v, %v", entries, p, err)
-	}
-	var names []string
-	for _, f := range p.Features {
-		names = append(names, f.File)
-	}
-	if want := []string{"cart.feature", "sub/pay.feature"}; !slices.Equal(names, want) {
-		t.Errorf("features = %q, want %q", names, want)
-	}
-	if _, p, _ := domain.Gather(t.Context(), files, nil, ".", "none.yaml"); len(p.Features) != 3 || p.Features[0].File != "features/other.feature" {
-		t.Errorf("from the root, features = %+v", p.Features)
+func TestGatherReadsTheFeatureFilesUnderTheFolderAndTheFirstLanguageThatApplies(t *testing.T) {
+	files := porttest.Files{"specs/cart.feature": "Feature: Cart\n\n  @ID-CART-01\n  Scenario: a\n", "specs/notes.md": "x", "specs/sub/pay.feature": "Feature: Pay\n"}
+	languages := []domain.Language{language{}, language{applies: true, packages: []domain.Package{{Name: "./a"}}}}
+	p, err := domain.Gather(t.Context(), files, languages, "specs/")
+	if err != nil || len(p.Features) != 2 || p.Features[0].File != "cart.feature" || p.Features[1].File != "sub/pay.feature" ||
+		len(p.Packages) != 1 || p.Language != "Go" {
+		t.Errorf("project = %+v, err = %v", p, err)
 	}
 }
 
-func TestGatherReturnsWhatThePortsFail(t *testing.T) {
-	cancelled, cancel := context.WithCancel(t.Context())
-	cancel()
-	if _, _, err := domain.Gather(cancelled, porttest.Files{}, nil, "features", "s.yaml"); err == nil {
-		t.Error("a cancelled listing returned no error")
-	}
+func TestGatherFailsWhatItsPortsFail(t *testing.T) {
 	boom := errors.New("boom")
-	if _, _, err := domain.Gather(t.Context(), porttest.Files{}, []domain.Language{language{err: boom}}, "features", "s.yaml"); !errors.Is(err, boom) {
-		t.Errorf("a language's failure = %v", err)
-	}
-	if _, _, err := domain.Gather(t.Context(), porttest.Files{"s.yaml": "a: b"}, nil, "features", "s.yaml"); !errors.Is(err, domain.ErrSmoke) {
-		t.Errorf("a bad smoke file = %v", err)
+	if _, err := domain.Gather(t.Context(), porttest.Files{}, []domain.Language{language{err: boom}}, "features"); !errors.Is(err, boom) {
+		t.Errorf("err = %v", err)
 	}
 }
 

@@ -149,14 +149,8 @@ output of the commands it runs passes as it is.
 | `args.unexpected`            | 80   | version, graph, help, mutation except, mutation run --site, mutation show | `argument` |
 | `args.missing`               | 80   | mutation except, mutation show | none                                        |
 | `args.invalid`               | 80   | mutation except, mutation show | `argument`                                  |
-| `smoke.unlisted`             | 1    | tests smoke check | `file` (a feature file from the feature folder, or a package) |
-| `smoke.no-file`              | 1    | tests smoke check | `file` |
-| `smoke.no-scenario`          | 1    | tests smoke check | `file`, `id` |
-| `smoke.not-live`             | 1    | tests smoke check | `file`, `id` |
-| `smoke.more-missing`         | 1    | tests smoke check | `file` |
-| `smoke.no-package`           | 1    | tests smoke check | `file` (the package) |
-| `smoke.no-test`              | 1    | tests smoke check | `file` (the package), `id` (the test) |
-| `smoke.invalid`              | 80   | tests smoke check, tests plan | `file` |
+| `smoke.missing`              | 1    | tests smoke check | `file` (a feature file from the feature folder, or a package) |
+| `smoke.wip`                  | 1    | tests smoke check | `file`, `id` (or `line` when the scenario has no ID) |
 | `report.unreadable`          | 80   | tests report | `file` (the report, or standard input) |
 | `report.unknown-format`      | 80   | tests report | `file` (the report, or standard input) |
 | `report.args`                | 80   | tests report | `file` (the argument or flag) |

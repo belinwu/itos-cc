@@ -103,7 +103,7 @@ func DetectFormat(data []byte) (Format, error) {
 
 // ReadReport reads a report in format, detected when it is empty. module is
 // the Go module's path, which turns a test's import path into the ./ path
-// the smoke file and the timings name its package by.
+// the plan and the timings name its package by.
 func ReadReport(data []byte, format Format, module string) (Run, error) {
 	if format == "" {
 		detected, err := DetectFormat(data)

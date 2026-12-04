@@ -1,6 +1,6 @@
 // Package domain is the tests slice's own domain: the language-neutral core
 // of which tests a project's CI runs. Scenarios are Gherkin feature files
-// and their @ID-... tags whatever the language; the smoke file, a commit's
+// and their @ID-... tags whatever the language; the @smoke tag and directive, a commit's
 // trailers and an issue's Done when lines all name those IDs. What differs
 // by language, how its unit tests are named and found, sits behind
 // Language, one adapter each. The domain reads no file itself: it reads the

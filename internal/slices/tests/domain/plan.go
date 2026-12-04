@@ -189,7 +189,7 @@ func MakePlan(in PlanInput) Plan {
 	c := &collector{live: map[string]string{}, scenarios: map[string][]string{}, smoked: map[string]bool{}, whole: map[string][]string{}, tests: map[TestRef][]string{}}
 	for _, f := range in.Features {
 		for _, s := range f.Scenarios {
-			if s.Live {
+			if s.Live && s.ID != "" {
 				c.live[s.ID] = f.File
 			}
 		}
@@ -221,7 +221,7 @@ func MakePlan(in PlanInput) Plan {
 func (c *collector) smoke(in PlanInput) {
 	for _, f := range in.Features {
 		for _, s := range f.Scenarios {
-			if s.Live && s.Has(in.SmokeTag) {
+			if s.Live && s.ID != "" && s.Has(in.SmokeTag) {
 				c.scenario(s.ID, "smoke")
 				c.smoked[s.ID] = true
 			}
