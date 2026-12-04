@@ -680,3 +680,282 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.scenarios.0.sources.0" equal to "smoke"
     And its JSON output has "jobs.0.scenarios.1" equal to null
     And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@fast' -godog.format=cucumber:go-scenarios-1.cucumber.json"
+
+  @slice-88 @wip
+  Scenario: A feature file with a live @smoke scenario is complete
+    Given "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        # the cart's central path
+        @smoke @ID-CART-01
+        Scenario: Adding an item
+          When I add an item
+
+        @ID-CART-02 @wip
+        Scenario: Removing an item later
+          When I remove an item
+      """
+    When I run "itos-cc tests smoke check"
+    Then it exits with code 0
+    And its standard output says "smoke set complete: 1 feature file, 1 scenario, 0 unit tests"
+
+  @slice-88 @wip
+  Scenario: A feature file with a live scenario and no @smoke scenario fails
+    Given "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        @smoke @ID-CART-01
+        Scenario: Adding an item
+          When I add an item
+      """
+    And "features/pay.feature" holds:
+      """
+      Feature: Pay
+
+        @ID-PAY-01
+        Scenario: Paying
+          When I pay
+      """
+    When I run "itos-cc tests smoke check"
+    Then it exits with code 1
+    And the problem is "smoke.missing", with file "pay.feature"
+    And its error output says "pay.feature has live scenarios and no live @smoke scenario"
+
+  @slice-88 @wip
+  Scenario: A feature file with only @wip scenarios needs no @smoke scenario
+    Given "features/later.feature" holds:
+      """
+      Feature: Later
+
+        @ID-LATER-01 @wip
+        Scenario: Not built yet
+          When it is built
+      """
+    When I run "itos-cc tests smoke check"
+    Then it exits with code 0
+
+  @slice-88 @wip
+  Scenario: A @smoke tag on a @wip scenario fails, and the only @smoke scenario must be live
+    Given "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        @ID-CART-01
+        Scenario: Adding an item
+          When I add an item
+
+        @smoke @ID-CART-02 @wip
+        Scenario: Removing an item later
+          When I remove an item
+      """
+    When I run "itos-cc tests smoke check --json"
+    Then it exits with code 1
+    And its problems in --json are:
+      | rule          | exit |
+      | smoke.missing | 1    |
+      | smoke.wip     | 1    |
+    And the problem is "smoke.wip", with file and id
+
+  @slice-88 @wip
+  Scenario: A @smoke scenario with no ID that is @wip is named by its line
+    Given "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        @smoke @ID-CART-01
+        Scenario: Adding an item
+          When I add an item
+
+        @smoke @wip
+        Scenario: Removing an item later
+          When I remove an item
+      """
+    When I run "itos-cc tests smoke check --json"
+    Then it exits with code 1
+    And the problem is "smoke.wip", with file and line
+    And its error output says "line 7 of cart.feature is tagged @smoke and @wip"
+
+  @slice-88 @wip
+  Scenario: A @smoke tag on a feature or a rule marks its scenarios
+    Given "features/cart.feature" holds:
+      """
+      @smoke
+      Feature: Cart
+
+        @ID-CART-01
+        Scenario: Adding an item
+          When I add an item
+      """
+    When I run "itos-cc tests smoke check"
+    Then it exits with code 0
+    And its standard output says "smoke set complete: 1 feature file, 1 scenario, 0 unit tests"
+
+  @slice-88 @wip
+  Scenario: A Go project with no feature file needs a //itos-cc:smoke test in every package with tests
+    Given "go.mod" holds:
+      """
+      module example.com/shop
+
+      go 1.22
+      """
+    And "cart/cart_test.go" holds:
+      """
+      package cart
+
+      import "testing"
+
+      // TestAdd checks the cart adds.
+      //itos-cc:smoke
+      func TestAdd(t *testing.T) {}
+
+      func helper() {}
+      """
+    And "pay/pay_test.go" holds:
+      """
+      package pay
+
+      import "testing"
+
+      func TestPay(t *testing.T) {}
+      """
+    When I run "itos-cc tests smoke check"
+    Then it exits with code 1
+    And the problem is "smoke.missing", with file "./pay"
+    And its error output says "./pay has a Test function and no //itos-cc:smoke test"
+
+  @slice-88 @wip
+  Scenario: A Go project whose packages each have a directive test is complete
+    Given "go.mod" holds:
+      """
+      module example.com/shop
+
+      go 1.22
+      """
+    And "cart/cart_test.go" holds:
+      """
+      package cart
+
+      import "testing"
+
+      //itos-cc:smoke
+      func TestAdd(t *testing.T) {}
+      """
+    When I run "itos-cc tests smoke check"
+    Then it exits with code 0
+    And its standard output says "smoke set complete: 0 feature files, 0 scenarios, 1 unit test"
+
+  @slice-88 @wip
+  Scenario: With feature files, the Go packages need no directive test
+    Given "go.mod" holds:
+      """
+      module example.com/shop
+
+      go 1.22
+      """
+    And "cart/cart_test.go" holds:
+      """
+      package cart
+
+      import "testing"
+
+      func TestAdd(t *testing.T) {}
+      """
+    And "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        @smoke @ID-CART-01
+        Scenario: Adding an item
+          When I add an item
+      """
+    When I run "itos-cc tests smoke check"
+    Then it exits with code 0
+
+  @slice-88 @wip
+  Scenario: The smoke tag and the feature folder can be named
+    Given "specs/cart.feature" holds:
+      """
+      Feature: Cart
+
+        @core @ID-CART-01
+        Scenario: Adding an item
+          When I add an item
+      """
+    When I run "itos-cc tests smoke check --features specs"
+    Then it exits with code 1
+    And the problem is "smoke.missing", with file "cart.feature"
+    When I run "itos-cc tests smoke check --features specs --smoke-tag @core"
+    Then it exits with code 0
+    And its standard output says "smoke set complete: 1 feature file, 1 scenario, 0 unit tests"
+
+  @slice-88 @wip
+  Scenario: A smoke file is no longer read
+    Given "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        @ID-CART-01
+        Scenario: Adding an item
+          When I add an item
+      """
+    And "features/smoke.yaml" holds:
+      """
+      - file: cart.feature
+        scenarios:
+          - id: "@ID-CART-01"
+            why: the cart's one central path
+      """
+    When I run "itos-cc tests smoke check --json"
+    Then it exits with code 1
+    And the problem is "smoke.missing", with file "cart.feature"
+    When I run "itos-cc tests smoke check --smoke features/smoke.yaml"
+    Then it exits with code 80
+
+  @slice-88 @wip
+  Scenario: Every problem is reported at once, with the counts in --json
+    Given "features/cart.feature" holds:
+      """
+      Feature: Cart
+
+        @smoke @ID-CART-01
+        Scenario: Adding an item
+          When I add an item
+      """
+    And "features/pay.feature" holds:
+      """
+      Feature: Pay
+
+        @ID-PAY-01
+        Scenario: Paying
+          When I pay
+      """
+    And "features/later.feature" holds:
+      """
+      Feature: Later
+
+        @smoke @ID-LATER-01 @wip
+        Scenario: Not built yet
+          When it is built
+      """
+    When I run "itos-cc tests smoke check --json"
+    Then it exits with code 1
+    And its problems in --json are:
+      | rule          | exit |
+      | smoke.missing | 1    |
+      | smoke.wip     | 1    |
+
+  @slice-88 @wip
+  Scenario: The help of tests smoke check names the tag and its rules
+    When I run "itos-cc help tests smoke check"
+    Then it exits with code 0
+    And its standard output says "usage: itos-cc tests smoke check [options]"
+    And its standard output says "--features DIR"
+    And its standard output says "--smoke-tag TAG"
+    And its standard output says "smoke.missing"
+    And its standard output says "smoke.wip"
+    And its standard output says "//itos-cc:smoke"
+    When I run "itos-cc tests smoke check --help"
+    Then it exits with code 0
+    And its standard output says "usage: itos-cc tests smoke check [options]"
