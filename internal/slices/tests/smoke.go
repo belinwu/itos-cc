@@ -41,6 +41,7 @@ root, its tests found by parsing the _test.go files, never by running go.`,
 		Exits: []cli.Exit{
 			{Code: 0, Meaning: "the smoke set is complete and live"},
 			{Code: cli.CodeNo, Meaning: "the smoke set has a problem"},
+			{Code: cli.CodeUsage, Meaning: "a flag is wrong"},
 		},
 		Examples: []string{
 			"itos-cc tests smoke check",
