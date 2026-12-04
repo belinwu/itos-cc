@@ -107,8 +107,8 @@ type IssueError struct{ File string }
 
 func (e *IssueError) Error() string { return e.File + " is not there" }
 
-// NoLanguageError is a project of no language the plan reads.
-var NoLanguageError = errors.New("no language")
+// ErrNoLanguage is a project of no language the plan reads.
+var ErrNoLanguage = errors.New("no language")
 
 // Plan makes the plan q asks, through the handler's ports.
 func (h Handler) Plan(ctx context.Context, q PlanQuery) (domain.Plan, error) {
@@ -123,7 +123,7 @@ func (h Handler) Plan(ctx context.Context, q PlanQuery) (domain.Plan, error) {
 		}
 	}
 	if language == nil {
-		return domain.Plan{}, NoLanguageError
+		return domain.Plan{}, ErrNoLanguage
 	}
 	in := domain.PlanInput{Full: q.Full, Language: language, Suite: language.Suite(), SmokeTag: q.SmokeTag, Features: project.Features, Packages: project.Packages, Shards: q.Shards}
 	text, _, err := h.Files.Read(ctx, domain.ConfigFile)
@@ -224,7 +224,7 @@ func problemOfPlan(err error, q PlanQuery) *cli.Problem {
 	case errors.As(err, &issue):
 		return cli.NewProblem(cli.CodeUsage, "plan.unreadable", fmt.Sprintf("%s is not there", issue.File),
 			"Fetch the issue's body into the file first, for each --issue.").With("file", issue.File)
-	case errors.Is(err, NoLanguageError):
+	case errors.Is(err, ErrNoLanguage):
 		return cli.NewProblem(cli.CodeUsage, "plan.no-language", "the project is of no language the plan reads",
 			"Run it in a Go project, with a go.mod at its root.")
 	}
