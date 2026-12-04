@@ -190,3 +190,83 @@ Feature: Duplicate functions
     When I run "itos-cc dry"
     Then no pair is reported
     And "itos-cc dry src" reports no pair
+
+  # slice-89: dry reads the project's .feature files (those itos-cc.yaml's
+  # exclude leaves in) beside the sources, and reports their step text, as
+  # advice: dry exits 0, findings or not. A project with no feature file
+  # prints what it did before.
+  #
+  # Near-duplicate step texts: distinct step texts, once quoted values,
+  # numbers and <names> are written <_>, whose words (lower case, without
+  # the, a, is and their kind, a plural's s dropped) score a Jaccard
+  # similarity of at least --threshold. A finding lists the texts and every
+  # use, file:line, so an agent can merge them into one step. The same text
+  # used again in other scenarios is normal and is no finding. After
+  # unclebob/Acceptance-Pipeline-Specification's ir-dry-checker (accaa33).
+  #
+  # A repeated step sequence: at least 3 consecutive steps, written alike
+  # after the same normalisation, in two or more scenarios, reported as a
+  # candidate for a Background or one higher-level step, each place by file
+  # and the lines of its first and last step. A run inside a longer
+  # repeated run is not reported again.
+  #
+  # The output is additive: SIMILAR STEPS and REPEATED STEPS entries after
+  # the duplicate functions, and a "steps" key of --json (and of
+  # .metrics/dry.json) with "similar" and "sequences", present once the
+  # project has a feature file. --changed and --at apply to feature files as
+  # they do to sources.
+  @slice-89 @wip
+  Scenario: Near-duplicate step texts are reported with their uses
+    Given basket.feature and checkout.feature hold near-duplicate step texts
+    When I run "itos-cc dry"
+    Then stdout shows:
+      """
+      SIMILAR STEPS score=1.00
+        the customer adds a product to the basket
+          checkout.feature:3
+        the customer adds the product to the basket
+          basket.feature:3
+          basket.feature:5
+      """
+    And the exit code is 0
+
+  @slice-89 @wip
+  Scenario: The same step text used again is not reported
+    Given basket.feature repeats one step text in two scenarios
+    When I run "itos-cc dry --json"
+    Then the "steps" object holds the empty lists "similar" and "sequences"
+
+  @slice-89 @wip
+  Scenario: A repeated sequence of three steps is a candidate for a Background
+    Given cart.feature repeats a 3-step sequence in two scenarios
+    When I run "itos-cc dry"
+    Then stdout shows:
+      """
+      REPEATED STEPS 3 steps in 2 scenarios, a candidate for a Background or one step
+        I log in as <_>
+        I open the cart
+        I add <_> apples
+          cart.feature:3-5
+          cart.feature:8-10
+      """
+
+  @slice-89 @wip
+  Scenario: A project with no feature files is unchanged
+    Given two functions that score 0.95 in TypeScript
+    When I run "itos-cc dry"
+    Then stdout shows:
+      """
+      DUPLICATE score=0.95 typescript
+        src/a.ts:3-12  a#total
+        src/b.ts:7-16  b#sum
+      """
+    And .metrics/dry.json has no "steps" key
+
+  @slice-89 @wip
+  Scenario: The steps key of --json
+    Given basket.feature and checkout.feature hold near-duplicate step texts
+    And cart.feature repeats a 3-step sequence in two scenarios
+    When I run "itos-cc dry --json"
+    Then stdout is one object with "schema": 1, "ok", "threshold", "candidates", "groups", and "steps"
+    And "steps" lists each similar group with min_score, max_score, and texts with their uses by file, line, and text
+    And "steps" lists each repeated sequence with its steps and its places by file, scenario, start_line, and end_line

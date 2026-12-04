@@ -163,6 +163,9 @@ func drySteps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^a group holds every function linked to another member by a pair at or above the threshold$`, d.groupHoldsLinked)
 	sc.Step(`^groups are listed best first, then largest first$`, d.groupsBestThenLargest)
 
+	// The step text of feature files (slice-89).
+	stepSteps(sc, d)
+
 	// The JSON output and the snapshot.
 	sc.Step(`^\.metrics/dry\.json holds the version, the threshold, the candidates, and the groups$`, d.snapshotHolds)
 	sc.Step(`^each candidate has (.+), and left and right sides with (.+)$`, d.eachCandidateHas)
