@@ -6856,34 +6856,9 @@ items:
     title: "tests plan: language-neutral jobs for the smoke set plus the tests a range names, or the whole suite in shards"
     phase: 1
     owner: donvargax
-    status: doing
+    status: done
     depends_on: [slice-85]
     kind: slice
-    why: >
-      Was tests-plan.
-      Part of the language-neutral tests command group (the person, 2026-12-03): itos-cc decides
-      which tests CI runs for a change, so no project keeps its own planner script. The core is
-      neutral: scenarios are Gherkin .feature files and their @ID-... tags whatever the language,
-      and the smoke file, commit trailers and Done when lines all name scenario IDs. What differs
-      per language sits behind one adapter port each (how to run a set of scenario IDs; how to name,
-      find and run unit tests); the first release ships the Go adapter (godog; go test), picked from
-      the repository as itos-cc's measures pick their language. No dependency on itos: no itos.yaml,
-      no itos footer rules; settings in itos-cc.yaml or flags, with defaults (features/,
-      features/smoke.yaml). Proof of concept: the smoke completeness check is the only check that
-      fails. itos-cc tests plan FROM TO [--json] [--issue <file>]... prints the jobs CI runs, each
-      with its language, its scenario IDs or unit tests, and the runner command, so the workflow
-      only executes them: the smoke set, plus what the range's commits name in plain git trailers
-      (Scenarios: ID-XXX-12, with or without @, several per line; Test: in the adapter's form, Go's
-      <package> <TestName>), plus the scenario IDs and test commands in the Done when section of
-      each issue body file the caller passes (the workflow fetches the bodies of the issues a pull
-      request closes). The Go adapter reads go test commands with a shell parser (mvdan.cc/sh,
-      settled here) inside env, sh -c and sh -ec, after ; && || and commas, inside $(...) command
-      substitution, with redirections, and runs scenarios through godog by a command template
-      itos-cc.yaml can override. A line or trailer that mentions a test but reads fewer than it
-      mentions, or names an ID that is no live scenario, plans the whole suite and says why. --full
-      plans the whole suite in --shards N balanced by a --timings file (report's), longest first,
-      unknown tests at the median. Each test carries its source (smoke, trailer and commit, issue
-      file).
   - id: slice-87
     title: "tests report: one reader for go test -json and Cucumber JSON, with skips, timings, step summary and nightly red issue body"
     phase: 1
