@@ -213,7 +213,8 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.0.scenarios.1" equal to null
     And its JSON output has "jobs.0.command" equal to "go test ./features -godog.tags='@fast' -godog.format=cucumber:go-scenarios-1.cucumber.json"
 
-  @ID-TESTS-300 @slice-88
+  # smoke: a feature file with a live @smoke scenario passes the check, the fixture every other case departs from
+  @ID-TESTS-300 @slice-88 @smoke
   Scenario: A feature file with a live @smoke scenario is complete
     Given "features/cart.feature" holds:
       """

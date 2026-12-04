@@ -126,7 +126,8 @@ Feature: Choosing which files a command looks at
     When the project's files are discovered
     Then neither is selected
 
-  @ID-SEL-15
+  # smoke: production code told from test code by each language's conventions, the split every command uses
+  @ID-SEL-15 @smoke
   Scenario Outline: Telling test code from production code
     When the file "<path>" is discovered
     Then it is classified as <kind>

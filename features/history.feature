@@ -69,7 +69,8 @@ Feature: Measuring a past commit
       }
       """
 
-  @T-250 @ID-HIST-01
+  # smoke: a past commit's units listed from git's objects while the working tree holds others, the point of --at
+  @T-250 @ID-HIST-01 @smoke
   Scenario: units at a past commit lists that commit's units, not the working tree's
     When itos-cc runs with "units --at HEAD~1"
     Then it exits with code 0

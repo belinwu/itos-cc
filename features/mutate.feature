@@ -79,7 +79,8 @@ Feature: Mutation testing
         | 7    | or       | and         |
         | 7    | False    | True        |
 
-    @ID-MUT-04
+    # smoke: the mutation sites of a Go file, listed by mutation list, which runs no mutant and no test
+    @ID-MUT-04 @smoke
     Scenario: Go sites
       Given the file "x.go":
         """

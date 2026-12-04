@@ -347,7 +347,8 @@ Feature: Coverage
 
   Rule: Report formats are detected from their content
 
-    @ID-COV-20
+    # smoke: a Go profile, LCOV and JaCoCo XML each loaded to its source, with no coverage tool run
+    @ID-COV-20 @smoke
     Scenario Outline: Loading a report
       Given a report file "<file>"
       When it is loaded

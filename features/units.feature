@@ -2,7 +2,8 @@ Feature: Units: the functions and methods every tool measures
   Every tool works on the same units, named by namespace and function name,
   so results from crap, dry, mutation run, and the graph join on the same key.
 
-  @ID-UNIT-01
+  # smoke: the production units listed as namespace#name, the key every tool joins on
+  @ID-UNIT-01 @smoke
   Scenario: Listing production units
     When I run "itos-cc units"
     Then stdout lists each unit as "file:start-end  namespace#name  kind"

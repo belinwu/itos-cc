@@ -3,7 +3,8 @@ Feature: CRAP scores
   CRAP = CC² × (1 − coverage)³ + CC. 1–5 is low risk, 5–30 is worth a look,
   and above 30 is complex and under-tested.
 
-  @ID-CRAP-01
+  # smoke: the CRAP formula itself, the file's point, scored without running tests
+  @ID-CRAP-01 @smoke
   Scenario Outline: The CRAP formula
     Given a function with complexity <cc> and <coverage>% coverage
     When it is scored

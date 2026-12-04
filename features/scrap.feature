@@ -211,7 +211,8 @@ Feature: Test-code structure
         | table                                                                  |
         | a Dart list it loops over with for…in, calling test for each case      |
 
-    @ID-SCRAP-11
+    # smoke: an example scored from its lines, branches, mocks and assertions, the measure every action rests on
+    @ID-SCRAP-11 @smoke
     Scenario Outline: Scoring an example
       Given an example with <lines> code lines, <decisions> branches or loops, <mocks> mocks, and <assertions> assertions
       When it is scored

@@ -9,7 +9,8 @@ Feature: Duplicate functions
     Then pairs scoring at least 0.82 are reported
     And functions shorter than 4 lines or with fewer than 20 normalized nodes are not candidates
 
-  @ID-DRY-02
+  # smoke: renamed code normalized to the same fingerprint in three languages, compared directly
+  @ID-DRY-02 @smoke
   Scenario Outline: Renamed code scores 1
     Given the <language> functions:
       """

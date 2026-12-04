@@ -7,7 +7,8 @@ Feature: Tests report: one reader for go test -json and Cucumber JSON
   and writes the issue body of a red nightly. It exits 0 when it read the
   report, even with failing tests: the test step's own exit is the red signal.
 
-  @ID-TESTS-200 @slice-87
+  # smoke: a go test -json report read into its log, skipped tests with reasons and timings, the reader every other case departs from
+  @ID-TESTS-200 @slice-87 @smoke
   Scenario: A go test -json report is read, with its failure, skip reason and timings
     Given "go.mod" holds:
       """

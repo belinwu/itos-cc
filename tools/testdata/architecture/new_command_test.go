@@ -87,7 +87,8 @@ func (c CLI) Run(ui *cli.UI, h Handler) int {
 const probeFeature = `Feature: Probe
   probe prints the version the binary says it is, a fixture command.
 
-  @ID-PROBE-01
+  # smoke: the fixture command run, exit 0 and one line
+  @ID-PROBE-01 @smoke
   Scenario: probe prints one line
     When I run "itos-cc probe"
     Then it exits with code 0
@@ -108,15 +109,8 @@ var probeFeature = featureFile{Name: "probe.feature", Steps: probeSteps}
 func probeSteps(*godog.ScenarioContext, *world) {}
 `
 
-// probeSmoke is probe.feature's entry in the smoke set.
-const probeSmoke = `- file: probe.feature
-  scenarios:
-    - id: "@ID-PROBE-01"
-      why: the fixture command run, exit 0 and one line
-`
-
 // An ordinary new command needs no hand edit outside its slice, its
-// feature file and steps, the smoke set and the files tools/bin/assemble
+// feature file (its smoke scenario tagged) and steps, and the files tools/bin/assemble
 // writes (ADR-0051, T-169): in a copy of the module, probe is added as a
 // person would, and it assembles, builds, runs, passes its scenario in
 // process, and passes the sibling, outside, top-level and lint rules
@@ -149,12 +143,6 @@ func TestANewCommandTouchesOnlyItsSliceAndTheGeneratedFiles(t *testing.T) {
 	for path, text := range added {
 		writeFile(t, filepath.Join(copied, filepath.FromSlash(path)), []byte(text))
 	}
-	smoke := filepath.Join(copied, "features", "smoke.yaml")
-	listed, err := os.ReadFile(smoke)
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeFile(t, smoke, append(listed, probeSmoke...))
 	run := func(name string, args ...string) (string, error) {
 		t.Helper()
 		cmd := exec.Command(name, args...)
@@ -170,7 +158,7 @@ func TestANewCommandTouchesOnlyItsSliceAndTheGeneratedFiles(t *testing.T) {
 	}
 	generated := []string{"cmd/itos-cc/commands_gen.go", "features/steps_gen.go"}
 	changed := changedFiles(t, root, copied, tracked)
-	want := []string{"features/smoke.yaml"}
+	var want []string
 	for path := range added {
 		want = append(want, path)
 	}

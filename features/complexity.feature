@@ -84,7 +84,8 @@ Feature: Cyclomatic complexity
     Then it is 13
     # if, and, elif, or, for, while, except, if-else, comprehension for + if, 2 cases
 
-  @ID-CPLX-05
+  # smoke: every Go decision counted in one parsed function, from if and && to select and a closure
+  @ID-CPLX-05 @smoke
   Scenario: Go decisions
     Given the Go function:
       """

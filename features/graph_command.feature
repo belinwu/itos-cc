@@ -30,7 +30,8 @@ Feature: The architecture graph as a snapshot
   "What depends on what, and where is it risky?", written once to a file that
   any viewer can read without asking itos-cc.
 
-  @slice-56 @ID-GRAPH-41
+  # smoke: the graph written as a snapshot, its repository, modules and import edge, the file a viewer reads
+  @slice-56 @ID-GRAPH-41 @smoke
   Scenario: The graph is written as a snapshot
     Given a Go module with the packages app and app/store, app importing app/store
     When I run "itos-cc graph"

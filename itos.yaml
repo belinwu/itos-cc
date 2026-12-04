@@ -6,8 +6,8 @@ version: 1
 # The itos release this repository runs: a global itos fetches it, checks it
 # against these checksums and runs it. itos pin moves it to the newest.
 pin:
-  version: "8.49.0"
-  checksums: "aa9513a6568572e1d103193d9464d5bce57db708d84049cd7313c840369b7c65" # the SHA-256 of the release's checksums.txt
+  version: "8.50.0"
+  checksums: "ac178e3f32e8fa4534a9ca3e5a921120bc05d3b67c1e5bf43f69afed2bb47017" # the SHA-256 of the release's checksums.txt
 
 # The tasks: every commit but a feat, a fix or a docs names one in its Task
 # footer (itos commit --task T-1), and itos task T-1 runs its checks.
@@ -65,7 +65,7 @@ commits:
     docs: { only: ["**/*.md", "docs/**", "tasks/**"] }
 
 # The named tests: the scenarios of the feature files under features/, each
-# with an ID tag such as @ID-PAGE-01, and a smoke set naming one of each file.
+# with an ID tag such as @ID-PAGE-01, and a smoke scenario tagged @smoke in each file.
 # godog runs them through go test with two drivers (decision 44, T-59):
 # TestFeatures against the binary built from this tree (features/README.md),
 # as itos-policy.yaml, the template's config, does, and cmd/itos-cc's
@@ -109,7 +109,7 @@ tests:
       - { command: "go test ./features -count=1 -scenarios={pattern}", as: pattern }
       - { command: "itos tests smoke run scenario", as: smoke }
     smoke:
-      { file: features/smoke.yaml, every_file: true, add_hint: "add one to features/smoke.yaml" }
+      { tag: "@smoke", every_file: true, add_hint: "tag one scenario of the file @smoke" }
 
 hooks:
   bin: itos # the hooks call the global itos, which runs the release pinned

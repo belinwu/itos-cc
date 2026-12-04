@@ -15,7 +15,8 @@ Feature: Snapshots under .metrics
       | scrap        | .metrics/scrap.json              |
       | mutation run | .metrics/mutate/SOURCE_PATH.json |
 
-  @ID-SNAP-02
+  # smoke: a snapshot rewritten byte for byte the same, what lets projects commit .metrics
+  @ID-SNAP-02 @smoke
   Scenario: An unchanged result is an unchanged file
     Given a command has written its snapshot
     When I run it again and nothing in the code has changed

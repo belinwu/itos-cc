@@ -7,7 +7,8 @@ Feature: Command line
 
   Rule: Help and version
 
-    @ID-CLI-01
+    # smoke: help printed and exit 0, the entry point every command shares, with no project to scan
+    @ID-CLI-01 @smoke
     Scenario Outline: Asking for help prints it and succeeds
       When I run "itos-cc <args>"
       Then the usage text is printed to stdout
