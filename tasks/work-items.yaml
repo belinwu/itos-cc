@@ -6977,8 +6977,8 @@ items:
   - id: slice-90
     title: tests plan --full splits a slow package across shards by test name, with a catch-all for untimed tests
     phase: 1
-    owner: null
-    status: todo
+    owner: donvargax
+    status: doing
     depends_on: []
     kind: slice
     why: >
