@@ -594,7 +594,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.4" equal to null
 
   @ID-TESTS-401 @slice-90
-  Scenario: A package with no per-test times stays one unit and a fully timed one needs no catch-all
+  Scenario: A package with no per-test times stays one unit and a fully timed one still gets its catch-all
     Given a Go project of a cart feature and two packages
     And "times.json" holds:
       """
@@ -608,4 +608,7 @@ Feature: Tests: which tests a project's CI runs, whatever the language
     And its JSON output has "jobs.2.tests.1" equal to null
     And its JSON output has "jobs.2.weight" equal to 7
     And its JSON output has "jobs.2.command" equal to "go test ./billing"
-    And its JSON output has "jobs.3.command" equal to "go test ./tax -run '^(TestRate)$'"
+    And its JSON output has "jobs.3.tests.0.name" equal to ""
+    And its JSON output has "jobs.3.tests.0.except.0" equal to "TestRate"
+    And its JSON output has "jobs.3.tests.1.name" equal to "TestRate"
+    And its JSON output has "jobs.3.command" equal to "go test ./tax -run '^(TestRate)$' && go test ./tax -skip '^(TestRate)$'"

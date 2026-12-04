@@ -278,3 +278,21 @@ func TestMakePlanRunsEveryTestOfASplitPackageInExactlyOneShard(t *testing.T) {
 		t.Errorf("total weight = %v, want %v", total, want)
 	}
 }
+
+func TestMakePlanGivesAFullyTimedPackageItsCatchAllToo(t *testing.T) {
+	in := planInput()
+	in.Full = true
+	in.Packages = []domain.Package{{Name: "./slow", Tests: []string{"TestA", "TestB"}}}
+	in.Timings, _ = domain.ParseTimings([]byte(`{"schema":1,"go":{"unit":{"./slow TestA":9,"./slow TestB":1}}}`))
+	var catchAll *domain.TestItem
+	for _, job := range domain.MakePlan(in).Jobs {
+		for i, item := range job.Tests {
+			if job.Kind == "unit" && item.Name == "" {
+				catchAll = &job.Tests[i]
+			}
+		}
+	}
+	if catchAll == nil || !slices.Equal(catchAll.Except, []string{"TestA", "TestB"}) {
+		t.Errorf("catch-all = %+v", catchAll)
+	}
+}

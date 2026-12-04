@@ -404,7 +404,7 @@ func (c *collector) units(in PlanInput, full bool) map[string]unit {
 		if _, whole := c.whole[p]; !whole || !full {
 			continue
 		}
-		timed, untimed := in.timedTests(p)
+		timed := in.timedTests(p)
 		if len(timed) == 0 {
 			continue
 		}
@@ -416,7 +416,7 @@ func (c *collector) units(in PlanInput, full bool) map[string]unit {
 				refs:  []UnitTest{{TestRef: TestRef{Package: p, Name: name}}},
 			}
 		}
-		if len(untimed) > 0 {
+		{
 			raw[p+" "] = weight{}
 			catchAll[p+" "] = true
 			out[p+" "] = unit{
@@ -467,8 +467,8 @@ func (c *collector) units(in PlanInput, full bool) map[string]unit {
 }
 
 // timedTests are the package's top-level tests that the timings hold a time
-// for, sorted, and the others, sorted.
-func (in PlanInput) timedTests(pkg string) (timed, untimed []string) {
+// for, sorted.
+func (in PlanInput) timedTests(pkg string) (timed []string) {
 	for _, p := range in.Packages {
 		if p.Name != pkg {
 			continue
@@ -476,14 +476,11 @@ func (in PlanInput) timedTests(pkg string) (timed, untimed []string) {
 		for _, name := range p.Tests {
 			if _, ok := in.Timings.Go.Unit[pkg+" "+name]; ok {
 				timed = append(timed, name)
-			} else {
-				untimed = append(untimed, name)
 			}
 		}
 	}
 	slices.Sort(timed)
-	slices.Sort(untimed)
-	return timed, untimed
+	return timed
 }
 
 func (c *collector) testsOf(pkg string) []TestRef {
