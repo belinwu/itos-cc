@@ -96,10 +96,10 @@ func (d Disk) put(ctx context.Context, name string, text []byte, how int) error 
 		return err
 	}
 	at := d.at(name)
-	if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(at), 0o750); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(at, os.O_WRONLY|os.O_CREATE|how, 0o644)
+	f, err := os.OpenFile(at, os.O_WRONLY|os.O_CREATE|how, 0o600)
 	if err != nil {
 		return err
 	}

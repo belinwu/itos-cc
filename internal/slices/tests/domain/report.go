@@ -182,7 +182,7 @@ func readGo(data []byte, module string) (Run, error) {
 			if outputs[key] == nil {
 				outputs[key] = &strings.Builder{}
 			}
-			outputs[key].WriteString(e.Output)
+			_, _ = outputs[key].WriteString(e.Output)
 		case "pass", "fail", "skip":
 			status := map[string]Status{"pass": StatusPassed, "fail": StatusFailed, "skip": StatusSkipped}[e.Action]
 			pkg := PackagePath(e.Package, module)
