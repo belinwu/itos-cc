@@ -169,3 +169,32 @@ func TestGitInRunsInTheDirectoryGiven(t *testing.T) {
 		t.Errorf("git in %s: %q, %v; want it inside a work tree", dir, out, err)
 	}
 }
+
+func TestDiscoverAndChangedFindFeatureFiles(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	repo := t.TempDir()
+	git(t, repo, "init", "-q")
+	write(t, filepath.Join(repo, "a.py"), "x = 1\n")
+	write(t, filepath.Join(repo, "features", "cart.feature"), "Feature: C\n")
+	write(t, filepath.Join(repo, "features", "testdata", "skip.feature"), "Feature: S\n")
+	git(t, repo, "add", "-A")
+	git(t, repo, "commit", "-q", "-m", "one")
+	write(t, filepath.Join(repo, "features", "cart.feature"), "Feature: C2\n")
+	write(t, filepath.Join(repo, "features", "new.feature"), "Feature: N\n")
+	files, err := Discover(t.Context(), []string{repo})
+	if err != nil || !slices.Equal(files.Features, []string{filepath.Join(repo, "features", "cart.feature"), filepath.Join(repo, "features", "new.feature")}) ||
+		!slices.Equal(files.Sources, []string{filepath.Join(repo, "a.py")}) {
+		t.Errorf("Discover() = %+v, %v; want the two feature files beside the source", files, err)
+	}
+	if one, err := Discover(t.Context(), []string{filepath.Join(repo, "features", "new.feature")}); err != nil || len(one.Features) != 1 {
+		t.Errorf("a feature file as a root: %+v, %v", one, err)
+	}
+	t.Chdir(repo)
+	changed, err := ChangedFeatures()
+	slices.Sort(changed)
+	if err != nil || !slices.Equal(changed, []string{"features/cart.feature", "features/new.feature"}) {
+		t.Errorf("ChangedFeatures() = %q, %v", changed, err)
+	}
+}

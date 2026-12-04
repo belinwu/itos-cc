@@ -15,7 +15,10 @@ import (
 // Tree is the working directory of this process.
 type Tree struct{}
 
-var _ port.Tree = Tree{}
+var (
+	_ port.Tree     = Tree{}
+	_ port.Features = Tree{}
+)
 
 // Discover walks roots with project.Discover, its paths absolute. A done
 // ctx walks nothing; a walk under way runs to its end, which a large tree's
@@ -69,4 +72,33 @@ func (Tree) Read(ctx context.Context, path string) ([]byte, port.Failure) {
 		return nil, &port.Unreadable{Path: path, Reason: err.Error()}
 	}
 	return text, nil
+}
+
+// Features walks roots with project.Discover and gives the feature files it
+// found, their paths absolute.
+func (Tree) Features(ctx context.Context, roots []string) ([]string, port.Failure) {
+	if ctx.Err() != nil {
+		return nil, &port.Cancelled{Cause: context.Cause(ctx)}
+	}
+	files, err := project.Discover(ctx, roots)
+	if err != nil && ctx.Err() != nil {
+		return nil, &port.Cancelled{Cause: context.Cause(ctx)}
+	}
+	if err != nil {
+		return nil, &port.Unwalkable{Reason: err.Error()}
+	}
+	return files.Features, nil
+}
+
+// ChangedFeatures asks git, through project.ChangedFeatures, for the
+// changed feature files; any failure to is NoGit.
+func (Tree) ChangedFeatures(ctx context.Context) ([]string, port.Failure) {
+	if ctx.Err() != nil {
+		return nil, &port.Cancelled{Cause: context.Cause(ctx)}
+	}
+	changed, err := project.ChangedFeatures()
+	if err != nil {
+		return nil, &port.NoGit{Reason: err.Error()}
+	}
+	return changed, nil
 }

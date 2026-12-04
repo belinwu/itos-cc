@@ -77,6 +77,9 @@ func isBuildOutputIn(ctx context.Context, fsys FS, dir string, ignored func(ctx 
 // production code and test code. Paths are absolute and sorted.
 type Files = selection.Files
 
+// IsFeature is whether path is a Gherkin feature file.
+func IsFeature(path string) bool { return filepath.Ext(path) == ".feature" }
+
 // Discover walks roots (files or directories) under ctx and classifies
 // every file in a supported language. It never walks into a skipped,
 // hidden or build output directory, or a Flutter app's platform folder,
@@ -105,8 +108,16 @@ func DiscoverIn(ctx context.Context, fsys FS, roots []string, isBuildOutput func
 	flutter := newFlutterRulesIn(fsys)
 	var files Files
 	add := func(path string) {
+		if seen[path] {
+			return
+		}
+		if IsFeature(path) {
+			seen[path] = true
+			files.Features = append(files.Features, path)
+			return
+		}
 		spec := lang.Detect(path)
-		if spec == nil || seen[path] {
+		if spec == nil {
 			return
 		}
 		seen[path] = true
@@ -150,6 +161,7 @@ func DiscoverIn(ctx context.Context, fsys FS, roots []string, isBuildOutput func
 	}
 	sort.Strings(files.Sources)
 	sort.Strings(files.Tests)
+	sort.Strings(files.Features)
 	return files, nil
 }
 
@@ -158,6 +170,15 @@ func DiscoverIn(ctx context.Context, fsys FS, roots []string, isBuildOutput func
 // relative to the working directory. Git lists them NUL-terminated, so a name
 // with spaces or non-ASCII letters arrives unquoted.
 func Changed() ([]string, error) {
+	return changedWhere(func(name string) bool { return lang.Detect(name) != nil })
+}
+
+// ChangedFeatures is Changed's answer for feature files: those git reports
+// as added or modified, staged or not, plus untracked ones, relative to the
+// working directory.
+func ChangedFeatures() ([]string, error) { return changedWhere(IsFeature) }
+
+func changedWhere(keep func(name string) bool) ([]string, error) {
 	var paths []string
 	for _, args := range [][]string{
 		{"diff", "--name-only", "-z", "--relative", "--diff-filter=AMR", "HEAD"},
@@ -174,7 +195,7 @@ func Changed() ([]string, error) {
 			}
 		}
 		for _, name := range strings.Split(string(out), "\x00") {
-			if name != "" && lang.Detect(name) != nil {
+			if name != "" && keep(name) {
 				if _, err := os.Stat(name); err == nil {
 					paths = append(paths, name)
 				}

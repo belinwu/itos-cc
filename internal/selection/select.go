@@ -17,9 +17,12 @@ import (
 
 // Files are the selected files, split into production sources and tests,
 // and the count of the sources the selection left out by its Exclusion.
+// Features are the feature files a walk found, which Select never chooses:
+// only a Tree that finds them gives them (port.Features).
 type Files struct {
 	Sources  []string
 	Tests    []string
+	Features []string
 	Excluded int
 }
 

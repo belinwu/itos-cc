@@ -140,6 +140,7 @@ type commitTree struct {
 
 var (
 	_ port.Tree             = (*commitTree)(nil)
+	_ port.Features         = (*commitTree)(nil)
 	_ langport.Surroundings = commitSurroundings{}
 )
 
@@ -179,6 +180,27 @@ func (t *commitTree) discover(ctx context.Context, roots []string) (project.File
 		absolute = append(absolute, t.abs(r))
 	}
 	return project.DiscoverIn(ctx, t.files, absolute, project.BuildOutputIn(t.files))
+}
+
+// Features is the feature files under roots, once the commit's contents are
+// loaded, as Discover finds them.
+func (t *commitTree) Features(ctx context.Context, roots []string) ([]string, port.Failure) {
+	if ctx.Err() != nil {
+		return nil, &port.Cancelled{Cause: context.Cause(ctx)}
+	}
+	found, err := t.discover(ctx, roots)
+	if err != nil && ctx.Err() != nil {
+		return nil, &port.Cancelled{Cause: context.Cause(ctx)}
+	}
+	if err != nil {
+		return nil, &port.Unwalkable{Reason: err.Error() + " in commit " + t.files.commit}
+	}
+	return found.Features, nil
+}
+
+// ChangedFeatures is never asked, as Changed is not.
+func (t *commitTree) ChangedFeatures(ctx context.Context) ([]string, port.Failure) {
+	return t.Changed(ctx)
 }
 
 // Changed is never asked: a commit has no changes of the working tree's.

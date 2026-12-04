@@ -32,6 +32,8 @@ type Tree struct {
 	// a skipped directory included.
 	Sources []string
 	Tests   []string
+	// Features are the tree's feature files, wherever they are.
+	FeatureFiles []string
 	// Contents are the text of the tree's files: what Read gives. A file
 	// here in neither Sources nor Tests is one of no supported language. A
 	// source or test with none here cannot be read.
@@ -46,7 +48,10 @@ type Tree struct {
 	Failures map[string]port.Failure
 }
 
-var _ port.Tree = Tree{}
+var (
+	_ port.Tree     = Tree{}
+	_ port.Features = Tree{}
+)
 
 // TreeOf is the tree at dir, an absolute path it names and never touches,
 // holding files, by slash-separated paths relative to dir with their
@@ -59,6 +64,8 @@ func TreeOf(dir string, files map[string]string, changed []string) Tree {
 		path := tree.path(rel)
 		spec := lang.Detect(path)
 		switch {
+		case strings.HasSuffix(rel, ".feature"):
+			tree.FeatureFiles = append(tree.FeatureFiles, rel)
 		case spec == nil:
 		case spec.IsTest(path):
 			tree.Tests = append(tree.Tests, rel)
@@ -114,6 +121,44 @@ func (t Tree) Discover(ctx context.Context, roots []string) (sources, tests []st
 		tests = append(tests, t.walk(abs, t.Tests)...)
 	}
 	return sorted(sources), sorted(tests), nil
+}
+
+// Features is the feature files under roots, absolute, walked as Discover
+// walks, sorted, each once.
+func (t Tree) Features(ctx context.Context, roots []string) ([]string, port.Failure) {
+	if ctx.Err() != nil {
+		return nil, &port.Cancelled{Cause: context.Cause(ctx)}
+	}
+	var out []string
+	for _, root := range roots {
+		if failure, ok := t.Failures[root]; ok {
+			return nil, failure
+		}
+		abs := t.abs(root)
+		if !t.Exists(ctx, root) {
+			return nil, &port.Unwalkable{Reason: "stat " + abs + ": no such file or directory in the fake"}
+		}
+		out = append(out, t.walk(abs, t.FeatureFiles)...)
+	}
+	return sorted(out), nil
+}
+
+// ChangedFeatures is the feature files among ChangedFiles, NoGit when it
+// is set, or Cancelled once ctx is done.
+func (t Tree) ChangedFeatures(ctx context.Context) ([]string, port.Failure) {
+	if ctx.Err() != nil {
+		return nil, &port.Cancelled{Cause: context.Cause(ctx)}
+	}
+	if t.NoGit != nil {
+		return nil, t.NoGit
+	}
+	var changed []string
+	for _, rel := range t.ChangedFiles {
+		if slices.Contains(t.FeatureFiles, rel) {
+			changed = append(changed, rel)
+		}
+	}
+	return changed, nil
 }
 
 // Changed is the sources and tests among ChangedFiles, the caller's own

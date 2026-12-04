@@ -215,7 +215,7 @@ Feature: Duplicate functions
   # .metrics/dry.json) with "similar" and "sequences", present once the
   # project has a feature file. --changed and --at apply to feature files as
   # they do to sources.
-  @slice-89 @wip
+  @slice-89 @ID-DRY-20
   Scenario: Near-duplicate step texts are reported with their uses
     Given basket.feature and checkout.feature hold near-duplicate step texts
     When I run "itos-cc dry"
@@ -230,13 +230,13 @@ Feature: Duplicate functions
       """
     And the exit code is 0
 
-  @slice-89 @wip
+  @slice-89 @ID-DRY-21
   Scenario: The same step text used again is not reported
     Given basket.feature repeats one step text in two scenarios
     When I run "itos-cc dry --json"
     Then the "steps" object holds the empty lists "similar" and "sequences"
 
-  @slice-89 @wip
+  @slice-89 @ID-DRY-22
   Scenario: A repeated sequence of three steps is a candidate for a Background
     Given cart.feature repeats a 3-step sequence in two scenarios
     When I run "itos-cc dry"
@@ -250,7 +250,7 @@ Feature: Duplicate functions
           cart.feature:8-10
       """
 
-  @slice-89 @wip
+  @slice-89 @ID-DRY-23
   Scenario: A project with no feature files is unchanged
     Given two functions that score 0.95 in TypeScript
     When I run "itos-cc dry"
@@ -262,7 +262,7 @@ Feature: Duplicate functions
       """
     And .metrics/dry.json has no "steps" key
 
-  @slice-89 @wip
+  @slice-89 @ID-DRY-24
   Scenario: The steps key of --json
     Given basket.feature and checkout.feature hold near-duplicate step texts
     And cart.feature repeats a 3-step sequence in two scenarios

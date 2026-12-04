@@ -372,3 +372,113 @@ func TestHandleOfAnEmptyProjectChecksTheWholeAndFindsNothing(t *testing.T) {
 		t.Errorf("a path of an empty project: %+v, want it unmatched", found)
 	}
 }
+
+const stepsFeature = "Feature: Cart\n  Scenario: One\n    Given the cart holds 2 items\n  Scenario: Two\n    Given the cart holds 2 item\n"
+
+// withFeatures is tree() with the feature files in texts, by their paths
+// from /work.
+func withFeatures(texts map[string]string) porttest.Tree {
+	files := map[string]string{"src/invoice.py": invoice, "src/parse.py": unrelated, "src/receipt.py": receipt}
+	for name, text := range texts {
+		files[name] = text
+	}
+	return porttest.TreeOf(at(""), files, nil)
+}
+
+// The step text of the feature files is found beside the functions, each
+// file named as selected and recorded from the project root; a project
+// with none records no steps.
+func TestHandleFindsSimilarStepsOfFeatureFiles(t *testing.T) {
+	store := &snapporttest.Store{RootDir: at("")}
+	found, err := handler(withFeatures(map[string]string{"features/cart.feature": stepsFeature}), store).Handle(t.Context(), query())
+	if err != nil || found.Steps == nil || len(found.Steps.Similar) != 1 {
+		t.Fatalf("Handle() = %+v, %v; want one group of similar steps", found, err)
+	}
+	if use := found.Steps.Similar[0].Texts[0].Uses[0]; use.File != at("features/cart.feature") || use.Line != 5 {
+		t.Errorf("first use = %+v", use)
+	}
+	var recorded struct{ Steps *domain.Steps }
+	if err := json.Unmarshal([]byte(store.Snapshots["dry.json"]), &recorded); err != nil || recorded.Steps == nil ||
+		recorded.Steps.Similar[0].Texts[0].Uses[0].File != "features/cart.feature" {
+		t.Errorf("dry.json holds %v, %+v; want steps from the root", err, recorded.Steps)
+	}
+	none := &snapporttest.Store{RootDir: at("")}
+	if found, err := handler(tree(), none).Handle(t.Context(), query()); err != nil || found.Steps != nil || strings.Contains(none.Snapshots["dry.json"], "steps") {
+		t.Errorf("no feature file: %+v, %v, recorded %s; want no steps", found, err, none.Snapshots["dry.json"])
+	}
+}
+
+// Paths narrow the steps to those with a use in a chosen feature file, by
+// path or fragment, and a feature file alone is something to check; the
+// exclusion leaves feature files out.
+func TestPathsAndExcludeApplyToFeatureFiles(t *testing.T) {
+	texts := map[string]string{"features/cart.feature": stepsFeature, "features/other.feature": "Feature: O\n  Scenario: S\n    Given I wait\n"}
+	for _, paths := range [][]string{{"features/cart.feature"}, {"cart"}, {"features"}} {
+		found, err := handler(withFeatures(texts), &snapporttest.Store{RootDir: at("")}).Handle(t.Context(), query(paths...))
+		if err != nil || found.NoSources || found.Steps == nil || len(found.Steps.Similar) != 1 || len(found.Candidates) != 0 {
+			t.Errorf("%q: %+v, %v; want the similar steps and no pair", paths, found, err)
+		}
+	}
+	found, err := handler(withFeatures(texts), &snapporttest.Store{RootDir: at("")}).Handle(t.Context(), query("other"))
+	if err != nil || found.NoSources || found.Steps == nil || len(found.Steps.Similar) != 0 {
+		t.Errorf("a feature without findings: %+v, %v", found, err)
+	}
+	h := handler(withFeatures(texts), &snapporttest.Store{RootDir: at("")})
+	h.Exclude = selection.Exclusion{Root: at(""), Exclude: []string{"features/cart.feature"}}
+	if found, err := h.Handle(t.Context(), query()); err != nil || found.Steps == nil || len(found.Steps.Similar) != 0 {
+		t.Errorf("an excluded feature: %+v, %v; want no similar steps", found, err)
+	}
+}
+
+// --changed chooses the changed feature files, and a failure of git or of
+// the walk stops the run.
+func TestChangedFeatureFilesAreChosen(t *testing.T) {
+	tr := withFeatures(map[string]string{"features/cart.feature": stepsFeature})
+	tr.ChangedFiles = []string{"features/cart.feature"}
+	q := query()
+	q.Changed = true
+	found, err := handler(tr, &snapporttest.Store{RootDir: at("")}).Handle(t.Context(), q)
+	if err != nil || found.NoSources || found.Steps == nil || len(found.Steps.Similar) != 1 {
+		t.Errorf("changed: %+v, %v", found, err)
+	}
+	tr.ChangedFiles = nil
+	if found, err := handler(tr, &snapporttest.Store{RootDir: at("")}).Handle(t.Context(), q); err != nil || !found.NoSources {
+		t.Errorf("nothing changed: %+v, %v; want no sources", found, err)
+	}
+	tr.NoGit = &port.NoGit{Reason: "no repository"}
+	var noGit *port.NoGit
+	if _, err := handler(tr, &snapporttest.Store{RootDir: at("")}).Handle(t.Context(), q); !errors.As(err, &noGit) {
+		t.Errorf("no git: %v", err)
+	}
+	broken := withFeatures(map[string]string{"features/cart.feature": stepsFeature})
+	broken.Failures = map[string]port.Failure{".": &port.Unwalkable{Reason: "walk failed"}}
+	var unwalkable *port.Unwalkable
+	if _, err := handler(broken, &snapporttest.Store{RootDir: at("")}).Handle(t.Context(), query()); !errors.As(err, &unwalkable) {
+		t.Errorf("a failed walk: %v", err)
+	}
+	unread := withFeatures(map[string]string{"features/cart.feature": stepsFeature})
+	delete(unread.Contents, "features/cart.feature")
+	var unreadable *port.Unreadable
+	if _, err := handler(unread, &snapporttest.Store{RootDir: at("")}).Handle(t.Context(), query()); !errors.As(err, &unreadable) {
+		t.Errorf("an unreadable feature: %v", err)
+	}
+}
+
+// Run prints the steps after the functions, and --json gives them under
+// "steps", named from the working directory.
+func TestRunPrintsTheStepFindings(t *testing.T) {
+	feature := stepsFeature + "  Scenario: Three\n    Given I a b\n    And I c d\n    And I e f\n  Scenario: Four\n    Given I a b\n    And I c d\n    And I e f\n"
+	h := handler(withFeatures(map[string]string{"src/cart.feature": feature}), &snapporttest.Store{RootDir: at("")})
+	code, stdout, _ := run(t, defaults, h)
+	for _, want := range []string{"SIMILAR STEPS score=1.00\n", "  the cart holds <_> item\n    cart.feature:5\n", "REPEATED STEPS 3 steps in 2 scenarios, a candidate for a Background or one step\n", "    cart.feature:7-9\n"} {
+		if code != 0 || !strings.Contains(stdout, want) {
+			t.Errorf("exit %d, stdout lacks %q:\n%s", code, want, stdout)
+		}
+	}
+	c := defaults
+	c.JSON = true
+	code, stdout, _ = run(t, c, h)
+	if code != 0 || !strings.Contains(stdout, `"steps": {`) || !strings.Contains(stdout, `"file": "cart.feature"`) || strings.Contains(stdout, "SIMILAR") {
+		t.Errorf("exit %d, stdout\n%s", code, stdout)
+	}
+}

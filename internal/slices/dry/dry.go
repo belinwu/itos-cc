@@ -22,7 +22,11 @@ package dry
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/donvargax/itos-cc/internal/cli"
 	langport "github.com/donvargax/itos-cc/internal/lang/port"
@@ -67,6 +71,16 @@ enough to review as duplicates, grouping those linked by similar pairs.
 Local names, field names, and literals do not count; called functions,
 operators, and the shape of the code do.
 
+It reads the project's .feature files beside the sources, those itos-cc.yaml's
+exclude leaves in, and reports their step text, as advice only: step texts
+that score at least --threshold, by the words they share, once quoted values,
+numbers and <names> are written <_> (SIMILAR STEPS, each text with every
+file:line that uses it, so they can be merged into one step), and three or
+more consecutive steps repeated in two or more scenarios (REPEATED STEPS, a
+candidate for a Background or one higher-level step). The same text used
+again is normal and never reported. A project with no feature file prints
+what it did before.
+
 With paths or --changed, those files are compared against every source under
 the working directory, so a change is checked against the whole project.
 The sources itos-cc.yaml's exclude names are left out of both, however they
@@ -79,7 +93,11 @@ Each result is kept per commit in the git common directory, shared by every
 worktree.`,
 		JSON: `"threshold", "candidates": [{"score", "language", "left", "right"}],
    "groups": [{"language", "min_score", "max_score", "members": [{"file",
-   "start_line", "end_line", "namespace", "name", "nodes"}]}]`,
+   "start_line", "end_line", "namespace", "name", "nodes"}]}], and, when the
+   project has feature files, "steps": {"similar": [{"min_score",
+   "max_score", "texts": [{"text", "uses": [{"file", "line", "text"}]}]}],
+   "sequences": [{"steps": [text], "places": [{"file", "scenario",
+   "start_line", "end_line"}]}]}`,
 		Rules: []string{
 			"config.invalid  itos-cc.yaml cannot be read: file, and key for an exclude glob",
 			"at.bad-rev      --at names no commit of the repository: rev",
@@ -165,6 +183,9 @@ type Found struct {
 	Groups     []domain.Group
 	NoSources  bool
 	Excluded   int
+	// Steps is what the feature files' step text holds, nil when the
+	// project has none.
+	Steps *domain.Steps
 }
 
 // Handle finds the duplicates q asks for and records them in dry.json,
@@ -178,7 +199,11 @@ func (h Handler) Handle(ctx context.Context, q Query) (Found, error) {
 	if q.At != "" {
 		return h.handleAt(ctx, q)
 	}
-	chosen, err := selection.Select(ctx, h.Tree, q.Paths, q.Changed, h.Exclude)
+	features, err := h.featureFiles(ctx, q)
+	if err != nil {
+		return Found{}, err
+	}
+	chosen, err := h.selectSources(ctx, q, features)
 	if err != nil {
 		return Found{}, err
 	}
@@ -188,7 +213,7 @@ func (h Handler) Handle(ctx context.Context, q Query) (Found, error) {
 		for _, f := range chosen.Sources {
 			focus[f] = true
 		}
-		if len(focus) == 0 {
+		if len(focus) == 0 && len(features.focus) == 0 {
 			return Found{NoSources: true, Excluded: chosen.Excluded}, nil
 		}
 		whole, err := selection.Select(ctx, h.Tree, nil, false, h.Exclude)
@@ -213,16 +238,124 @@ func (h Handler) Handle(ctx context.Context, q Query) (Found, error) {
 		f.Close()
 	}
 	found := Found{Candidates: []domain.Candidate{}, Excluded: chosen.Excluded}
-	if c := domain.Compare(forms, focus, q.Options); c != nil {
-		found.Candidates = c
+	// Only feature files changed: no source is compared.
+	if len(all) > 0 && (len(focus) > 0 || (len(q.Paths) == 0 && !q.Changed)) {
+		if c := domain.Compare(forms, focus, q.Options); c != nil {
+			found.Candidates = c
+		}
 	}
 	found.Groups = domain.Groups(found.Candidates)
 	candidates, groups := renamed(found.Candidates, found.Groups, func(path string) string { return keys[path] })
-	if failure := h.Store.Write(ctx, "dry.json", recorded{Version: snapshot.Version, Threshold: q.Options.Threshold,
-		Candidates: candidates, Groups: groups}); failure != nil {
+	snap := recorded{Version: snapshot.Version, Threshold: q.Options.Threshold, Candidates: candidates, Groups: groups}
+	if len(features.all) > 0 {
+		steps, err := h.steps(ctx, features, q.Options.Threshold)
+		if err != nil {
+			return Found{}, err
+		}
+		found.Steps = &steps
+		named := steps.Renamed(func(path string) string { return snapshot.Key(root, path) })
+		snap.Steps = &named
+	}
+	if failure := h.Store.Write(ctx, "dry.json", snap); failure != nil {
 		return found, failure
 	}
 	return found, nil
+}
+
+// selectSources chooses the sources of q's paths and changed, a fragment
+// only a feature file's path contains taken as naming that file and no
+// source, not as unmatched.
+func (h Handler) selectSources(ctx context.Context, q Query, features featureSet) (selection.Files, error) {
+	paths := q.Paths
+	for {
+		chosen, err := selection.Select(ctx, h.Tree, paths, q.Changed, h.Exclude)
+		var unmatched *port.Unmatched
+		if !errors.As(err, &unmatched) || !slices.ContainsFunc(features.all, func(f string) bool { return strings.Contains(filepath.ToSlash(f), unmatched.Fragment) }) {
+			return chosen, err
+		}
+		paths = slices.DeleteFunc(slices.Clone(paths), func(p string) bool { return filepath.ToSlash(p) == unmatched.Fragment })
+		if len(paths) == 0 && !q.Changed {
+			return selection.Files{}, nil
+		}
+	}
+}
+
+// featureSet is the project's feature files, those Exclude leaves in, and,
+// when paths or changed chose files, those among them chosen.
+type featureSet struct {
+	all, focus []string
+}
+
+// featureFiles finds the feature files of the project and those q chose,
+// when its Tree finds feature files at all.
+func (h Handler) featureFiles(ctx context.Context, q Query) (featureSet, error) {
+	var set featureSet
+	tree, ok := h.Tree.(port.Features)
+	if !ok {
+		return set, nil
+	}
+	keep := func(files []string) []string {
+		var kept []string
+		for _, f := range files {
+			if !h.Exclude.Excludes(f) {
+				kept = append(kept, f)
+			}
+		}
+		return kept
+	}
+	all, failure := tree.Features(ctx, []string{"."})
+	if failure != nil {
+		return set, failure
+	}
+	set.all = keep(all)
+	if len(q.Paths) == 0 && !q.Changed {
+		return set, nil
+	}
+	var roots, fragments []string
+	for _, p := range q.Paths {
+		if h.Tree.Exists(ctx, p) {
+			roots = append(roots, p)
+		} else {
+			fragments = append(fragments, filepath.ToSlash(p))
+		}
+	}
+	if q.Changed {
+		changed, failure := tree.ChangedFeatures(ctx)
+		if failure != nil {
+			return set, failure
+		}
+		roots = append(roots, changed...)
+	}
+	if len(roots) > 0 {
+		chosen, failure := tree.Features(ctx, roots)
+		if failure != nil {
+			return set, failure
+		}
+		set.focus = keep(chosen)
+	}
+	for _, f := range set.all {
+		if slices.ContainsFunc(fragments, func(fragment string) bool { return strings.Contains(filepath.ToSlash(f), fragment) }) && !slices.Contains(set.focus, f) {
+			set.focus = append(set.focus, f)
+		}
+	}
+	return set, nil
+}
+
+// steps reads the feature files and finds what their step text holds.
+func (h Handler) steps(ctx context.Context, set featureSet, threshold float64) (domain.Steps, error) {
+	var texts []domain.FeatureText
+	for _, path := range set.all {
+		text, failure := h.Tree.Read(ctx, path)
+		if failure != nil {
+			return domain.Steps{}, failure
+		}
+		texts = append(texts, domain.FeatureText{File: path, Text: text})
+	}
+	focus := map[string]bool{}
+	for _, f := range set.focus {
+		focus[f] = true
+	}
+	return domain.FindSteps(texts, focus, threshold), nil
 }
 
 // handleAt finds the duplicates of the commit q.At names, its tree read
@@ -240,7 +373,7 @@ func (h Handler) handleAt(ctx context.Context, q Query) (Found, error) {
 		func() (Found, error) { return at.Handle(ctx, q) },
 		func(f Found) ([]byte, error) {
 			candidates, groups := renamed(f.Candidates, f.Groups, commit.Rel)
-			return json.Marshal(keptFound{Candidates: candidates, Groups: groups, NoSources: f.NoSources, Excluded: f.Excluded})
+			return json.Marshal(keptFound{Candidates: candidates, Groups: groups, NoSources: f.NoSources, Excluded: f.Excluded, Steps: stepsRenamed(f.Steps, commit.Rel)})
 		},
 		func(data []byte) (Found, error) {
 			var kept keptFound
@@ -248,7 +381,7 @@ func (h Handler) handleAt(ctx context.Context, q Query) (Found, error) {
 				return Found{}, err
 			}
 			candidates, groups := renamed(kept.Candidates, kept.Groups, commit.Abs)
-			return Found{Candidates: candidates, Groups: groups, NoSources: kept.NoSources, Excluded: kept.Excluded}, nil
+			return Found{Candidates: candidates, Groups: groups, NoSources: kept.NoSources, Excluded: kept.Excluded, Steps: stepsRenamed(kept.Steps, commit.Abs)}, nil
 		})
 }
 
@@ -259,6 +392,7 @@ type keptFound struct {
 	Groups     []domain.Group     `json:"groups"`
 	NoSources  bool               `json:"no_sources"`
 	Excluded   int                `json:"excluded"`
+	Steps      *domain.Steps      `json:"steps,omitempty"`
 }
 
 // recorded is dry.json: the format version, the threshold, and the pairs
@@ -268,6 +402,7 @@ type recorded struct {
 	Threshold  float64            `json:"threshold"`
 	Candidates []domain.Candidate `json:"candidates"`
 	Groups     []domain.Group     `json:"groups"`
+	Steps      *domain.Steps      `json:"steps,omitempty"`
 }
 
 // union merges sorted path lists without duplicates; paths named outside the
@@ -317,12 +452,23 @@ func renamed(candidates []domain.Candidate, groups []domain.Group, name func(pat
 	return cs, gs
 }
 
+// stepsRenamed is steps with each file named by name; nil is nil.
+func stepsRenamed(steps *domain.Steps, name func(path string) string) *domain.Steps {
+	if steps == nil {
+		return nil
+	}
+	renamed := steps.Renamed(name)
+	return &renamed
+}
+
 // result is the object --json prints beside schema and ok: the threshold,
 // the pairs and the groups, empty lists rather than none.
 type result struct {
 	Threshold  float64            `json:"threshold"`
 	Candidates []domain.Candidate `json:"candidates"`
 	Groups     []domain.Group     `json:"groups"`
+	// Steps is present when the project has feature files.
+	Steps *domain.Steps `json:"steps,omitempty"`
 }
 
 // Run finds the duplicates the command line asks for, through h and with
@@ -343,6 +489,7 @@ func (c CLI) Run(ctx context.Context, ui *cli.UI, h Handler) int {
 	if groups != nil {
 		out.Groups = groups
 	}
+	out.Steps = stepsRenamed(found.Steps, func(path string) string { return ui.Show(path).System() })
 	if err != nil {
 		return ui.Emit(c.JSON, out, ui.Problems(err))
 	}
@@ -364,6 +511,37 @@ func (c CLI) Run(ctx context.Context, ui *cli.UI, h Handler) int {
 				_, _ = fmt.Fprintf(ui.Stdout, "  %s:%d-%d  %s#%s\n", ui.Show(s.File), s.StartLine, s.EndLine, s.Namespace, s.Name)
 			}
 		}
+		c.printSteps(ui, found.Steps)
 	}
 	return ui.Emit(c.JSON, out, nil)
+}
+
+// printSteps prints what the feature files' step text holds: each group of
+// similar texts with every use, then each repeated sequence with its places.
+func (CLI) printSteps(ui *cli.UI, steps *domain.Steps) {
+	if steps == nil {
+		return
+	}
+	for _, g := range steps.Similar {
+		score := fmt.Sprintf("%.2f", g.MaxScore)
+		if g.MinScore != g.MaxScore {
+			score = fmt.Sprintf("%.2f–%.2f", g.MinScore, g.MaxScore)
+		}
+		_, _ = fmt.Fprintf(ui.Stdout, "SIMILAR STEPS score=%s\n", score)
+		for _, t := range g.Texts {
+			_, _ = fmt.Fprintf(ui.Stdout, "  %s\n", t.Text)
+			for _, u := range t.Uses {
+				_, _ = fmt.Fprintf(ui.Stdout, "    %s:%d\n", ui.Show(u.File), u.Line)
+			}
+		}
+	}
+	for _, q := range steps.Sequences {
+		_, _ = fmt.Fprintf(ui.Stdout, "REPEATED STEPS %d steps in %d scenarios, a candidate for a Background or one step\n", len(q.Steps), len(q.Places))
+		for _, t := range q.Steps {
+			_, _ = fmt.Fprintf(ui.Stdout, "  %s\n", t)
+		}
+		for _, p := range q.Places {
+			_, _ = fmt.Fprintf(ui.Stdout, "    %s:%d-%d\n", ui.Show(p.File), p.StartLine, p.EndLine)
+		}
+	}
 }

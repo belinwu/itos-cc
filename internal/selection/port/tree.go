@@ -82,3 +82,12 @@ type Tree interface {
 	// the tree it chose them from, never by itself (decision 29).
 	Read(ctx context.Context, path string) ([]byte, Failure)
 }
+
+// Features is what a Tree that also finds feature files gives: the walk of
+// Discover and the changes of Changed, for the files ending in .feature,
+// each path absolute, or relative for the changed ones, sorted. A command
+// that reads them asks its Tree whether it is one.
+type Features interface {
+	Features(ctx context.Context, roots []string) ([]string, Failure)
+	ChangedFeatures(ctx context.Context) ([]string, Failure)
+}
