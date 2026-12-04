@@ -6888,27 +6888,9 @@ items:
     title: "tests report: one reader for go test -json and Cucumber JSON, with skips, timings, step summary and nightly red issue body"
     phase: 1
     owner: donvargax
-    status: doing
+    status: done
     depends_on: []
     kind: slice
-    why: >
-      Was tests-report.
-      Part of the language-neutral tests command group (the person, 2026-12-03): itos-cc decides
-      which tests CI runs for a change, so no project keeps its own planner script. The core is
-      neutral: scenarios are Gherkin .feature files and their @ID-... tags whatever the language,
-      and the smoke file, commit trailers and Done when lines all name scenario IDs. What differs
-      per language sits behind one adapter port each (how to run a set of scenario IDs; how to name,
-      find and run unit tests); the first release ships the Go adapter (godog; go test), picked from
-      the repository as itos-cc's measures pick their language. No dependency on itos: no itos.yaml,
-      no itos footer rules; settings in itos-cc.yaml or flags, with defaults (features/,
-      features/smoke.yaml). Proof of concept: the smoke completeness check is the only check that
-      fails. itos-cc tests report reads go test -json (Go's unit tests) or the standard Cucumber
-      JSON message format (every scenario runner: godog, Cucumber.js, behave, Cucumber-JVM), from a
-      file or stdin: prints the normal log, every skipped test with its reason and each test's time;
-      merges the times into a --timings file plan --full reads; writes a Markdown summary to
-      GITHUB_STEP_SUMMARY when it is set. --nightly-red <job>=<report>... prints the body of a
-      Nightly red issue listing each red job's failing tests. Also answers the idea ci-test-names
-      (per-test evidence in CI logs).
   - id: tests-adapter-typescript
     title: "tests: the TypeScript adapter"
     phase: 1
